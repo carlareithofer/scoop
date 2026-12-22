@@ -7,31 +7,35 @@
     "slug": "int_redaktion_1",
     "title": "Redaktionsraum",
     "cam": [
-     35,
-     14,
-     26
+     60,
+     15,
+     31
+    ],
+    "look": [
+     72.67854785222099,
+     58.189233611099496
     ],
     "doors": [
      {
       "box": [
-       7,
+       8,
        2,
-       51,
-       21,
-       23,
-       56
+       71,
+       24,
+       24,
+       76
       ],
       "to": "street",
       "label": "Zur Straße"
      },
      {
       "box": [
-       65,
+       91,
        2,
-       35,
-       70,
-       23,
-       49
+       44,
+       96,
+       24,
+       60
       ],
       "to": "int_redaktion_2",
       "label": "Büro der Chefredakteurin"
@@ -42,19 +46,23 @@
     "slug": "int_redaktion_2",
     "title": "Büro der Chefredakteurin",
     "cam": [
-     30,
-     14,
-     30
+     37,
+     15,
+     52
+    ],
+    "look": [
+     14.018666706430661,
+     32.71637170940382
     ],
     "doors": [
      {
       "box": [
        0,
        2,
-       17,
+       24,
        5,
-       23,
-       31
+       24,
+       40
       ],
       "to": "int_redaktion_1",
       "label": "Zurück in den Redaktionsraum"
@@ -71,31 +79,35 @@
     "slug": "int_cafe_1",
     "title": "Gastraum",
     "cam": [
-     30,
-     14,
-     28
+     28,
+     15,
+     32
+    ],
+    "look": [
+     28.000000000000004,
+     62.0
     ],
     "doors": [
      {
       "box": [
-       28,
+       6,
        2,
-       0,
-       43,
+       71,
        23,
-       5
+       24,
+       76
       ],
       "to": "street",
       "label": "Zur Straße"
      },
      {
       "box": [
-       67,
+       91,
        2,
-       39,
-       72,
-       23,
-       53
+       48,
+       96,
+       24,
+       64
       ],
       "to": "int_cafe_2",
       "label": "Küche"
@@ -106,19 +118,23 @@
     "slug": "int_cafe_2",
     "title": "Küche",
     "cam": [
-     26,
-     14,
-     34
+     57,
+     15,
+     23
+    ],
+    "look": [
+     27.455767409633758,
+     17.790554669992087
     ],
     "doors": [
      {
       "box": [
        0,
        2,
-       17,
+       22,
        5,
-       23,
-       31
+       24,
+       38
       ],
       "to": "int_cafe_1",
       "label": "Zurück in den Gastraum"
@@ -135,18 +151,22 @@
     "slug": "int_baeckerei_1",
     "title": "Laden",
     "cam": [
-     32,
-     14,
-     16
+     40,
+     15,
+     26
+    ],
+    "look": [
+     69.54423259036624,
+     20.790554669992062
     ],
     "doors": [
      {
       "box": [
-       25,
+       34,
        2,
        0,
-       40,
-       23,
+       51,
+       24,
        5
       ],
       "to": "street",
@@ -154,12 +174,12 @@
      },
      {
       "box": [
-       59,
+       81,
        2,
-       35,
-       64,
-       23,
-       49
+       46,
+       86,
+       24,
+       62
       ],
       "to": "int_baeckerei_2",
       "label": "Backstube"
@@ -170,19 +190,23 @@
     "slug": "int_baeckerei_2",
     "title": "Backstube",
     "cam": [
-     30,
-     14,
-     34
+     65,
+     15,
+     25
+    ],
+    "look": [
+     39.01923788646684,
+     9.999999999999996
     ],
     "doors": [
      {
       "box": [
        0,
        2,
-       17,
+       22,
        5,
-       23,
-       31
+       24,
+       38
       ],
       "to": "int_baeckerei_1",
       "label": "Zurück in den Laden"
@@ -199,18 +223,22 @@
     "slug": "int_rathaus_1",
     "title": "Eingangshalle",
     "cam": [
-     38,
-     14,
-     26
+     72,
+     15,
+     40
+    ],
+    "look": [
+     42.11415905724763,
+     37.38532771757026
     ],
     "doors": [
      {
       "box": [
-       31,
+       42,
        2,
        0,
-       47,
-       27,
+       60,
+       28,
        5
       ],
       "to": "street",
@@ -218,12 +246,12 @@
      },
      {
       "box": [
-       71,
+       95,
        2,
-       39,
-       76,
-       23,
-       53
+       50,
+       100,
+       24,
+       66
       ],
       "to": "int_rathaus_2",
       "label": "Bürgeramt"
@@ -234,19 +262,23 @@
     "slug": "int_rathaus_2",
     "title": "Bürgeramt",
     "cam": [
-     30,
-     14,
-     18
+     58,
+     15,
+     39
+    ],
+    "look": [
+     70.67854785222099,
+     11.8107663889005
     ],
     "doors": [
      {
       "box": [
        0,
        2,
-       19,
+       28,
        5,
-       23,
-       33
+       24,
+       44
       ],
       "to": "int_rathaus_1",
       "label": "Zurück in die Eingangshalle"
@@ -263,18 +295,22 @@
     "slug": "int_bibliothek_1",
     "title": "Lesesaal",
     "cam": [
-     41,
-     14,
-     30
+     53,
+     15,
+     68
+    ],
+    "look": [
+     82.54423259036624,
+     62.79055466999206
     ],
     "doors": [
      {
       "box": [
-       34,
+       45,
        2,
        0,
-       49,
-       25,
+       62,
+       26,
        5
       ],
       "to": "street",
@@ -282,12 +318,12 @@
      },
      {
       "box": [
-       76,
+       100,
        2,
-       45,
-       81,
-       23,
-       59
+       56,
+       105,
+       24,
+       72
       ],
       "to": "int_bibliothek_2",
       "label": "Kinderecke"
@@ -298,19 +334,23 @@
     "slug": "int_bibliothek_2",
     "title": "Kinderecke",
     "cam": [
-     29,
-     14,
-     31
+     38,
+     15,
+     12
+    ],
+    "look": [
+     13.425438671330252,
+     29.20729309053139
     ],
     "doors": [
      {
       "box": [
        0,
        2,
-       18,
+       24,
        5,
-       23,
-       32
+       24,
+       40
       ],
       "to": "int_bibliothek_1",
       "label": "Zurück in den Lesesaal"
@@ -327,31 +367,35 @@
     "slug": "int_wohnung_1",
     "title": "Wohnzimmer mit Küche",
     "cam": [
-     34,
-     14,
-     26
+     48,
+     15,
+     56
+    ],
+    "look": [
+     18.455767409633758,
+     61.20944533000791
     ],
     "doors": [
      {
       "box": [
-       5,
+       6,
        2,
-       51,
-       19,
-       23,
-       56
+       71,
+       22,
+       24,
+       76
       ],
       "to": "street",
       "label": "Zum Treppenhaus"
      },
      {
       "box": [
-       65,
+       89,
        2,
-       37,
-       70,
-       23,
-       51
+       48,
+       94,
+       24,
+       64
       ],
       "to": "int_wohnung_2",
       "label": "Schlafzimmer"
@@ -362,19 +406,23 @@
     "slug": "int_wohnung_2",
     "title": "Schlafzimmer",
     "cam": [
-     28,
-     14,
-     18
+     25,
+     15,
+     42
+    ],
+    "look": [
+     37.67854785222099,
+     14.8107663889005
     ],
     "doors": [
      {
       "box": [
        0,
        2,
-       17,
+       24,
        5,
-       23,
-       31
+       24,
+       40
       ],
       "to": "int_wohnung_1",
       "label": "Zurück ins Wohnzimmer"

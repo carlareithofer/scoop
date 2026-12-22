@@ -37,6 +37,7 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 const S=.155,AOF=[.46,.66,.85,1],FACES=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
 const inflate=async b64=>new Uint8Array(await new Response(new Blob([Uint8Array.from(atob(b64),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
 async function json(slug){const el=document.getElementById('d-'+slug);return el?JSON.parse(el.textContent):await(await fetch('data/'+slug+'.json')).json()}
@@ -56,14 +57,24 @@ function mesh({D,buf},off,piv,mir){const{X,Y,Z}=D,emit=new Set(D.emit),at=(x,y,z
   const fin=g=>{const ge=geo(g);if(mir&&g.p.length){ge.scale(-1,1,1);const ix=ge.index.array;for(let i=0;i<ix.length;i+=3){const t=ix[i+1];ix[i+1]=ix[i+2];ix[i+2]=t}}return ge};
   return{n:fin(G.n),e:fin(G.e),X,Y,Z,lamps:(D.lamps||[]).map(([x,y,z])=>[x-ox,y,z-oz])}}
 
-// pixel look "leicht": drawn at 2/3 of the screen resolution and enlarged without smoothing
-const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(1/1.5);renderer.setSize(innerWidth,innerHeight);
+// pixel-art look: drawn at half the screen resolution, enlarged without smoothing, with a thin dark contour
+const PXR=1/2;const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(PXR);renderer.setSize(innerWidth,innerHeight);
 renderer.toneMapping=THREE.AgXToneMapping;renderer.toneMappingExposure=1.15;document.body.prepend(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color('#1b1316');
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.05,200);
 const hemi=new THREE.HemisphereLight(0xffe6c6,0x5a4034,1.25);scene.add(hemi);scene.add(new THREE.AmbientLight(0xffd8b0,.35));
 const matN=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0}),matE=new THREE.MeshBasicMaterial({vertexColors:true});matE.color.setScalar(1.25);
-const composer=new EffectComposer(renderer);composer.setPixelRatio(1/1.5);composer.addPass(new RenderPass(scene,camera));composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.35,.45,.86));composer.addPass(new OutputPass());
+const composer=new EffectComposer(renderer);composer.setPixelRatio(PXR);for(const t of[composer.renderTarget1,composer.renderTarget2])t.depthTexture=new THREE.DepthTexture();
+composer.addPass(new RenderPass(scene,camera));composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.28,.4,.88));
+const outline=new ShaderPass({uniforms:{tDiffuse:{value:null},tDepth:{value:null},res:{value:new THREE.Vector2(1,1)},near:{value:camera.near},far:{value:camera.far}},
+  vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`uniform sampler2D tDiffuse,tDepth;uniform vec2 res;uniform float near,far;varying vec2 vUv;
+  float lin(vec2 uv){float d=texture2D(tDepth,uv).x;return near*far/(far-(far-near)*d);}
+  void main(){vec4 c=texture2D(tDiffuse,vUv);float z=lin(vUv);vec2 t=1./res;
+    float m=min(min(lin(vUv+vec2(t.x,0.)),lin(vUv-vec2(t.x,0.))),min(lin(vUv+vec2(0.,t.y)),lin(vUv-vec2(0.,t.y))));
+    float e=step(.06*m+.04,z-m);gl_FragColor=vec4(mix(c.rgb,c.rgb*vec3(.32,.24,.26),e*.8),c.a);}`});
+composer.addPass(outline);composer.addPass(new OutputPass());
+const sizeOut=()=>{const v=new THREE.Vector2();renderer.getDrawingBufferSize(v);outline.uniforms.res.value.copy(v)};sizeOut();
 let IDX=[],cur=null,group=null,yaw=0;const pitch=-.12,hot=[];
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),tip=document.getElementById('tip');
 // room coordinates (voxels, as exported) -> scene coordinates (the model is drawn mirrored, like in the town)
@@ -75,11 +86,9 @@ async function show(slug,fromSlug){const f=document.getElementById('fade');f.sty
   hot.length=0;for(const door of R.doors){const[a,b2,c,x1,y1,z1]=door.box,p0=toScene(d.D,a,b2,c),p1=toScene(d.D,x1,y1,z1),bx=new THREE.Mesh(new THREE.BoxGeometry(Math.abs(p1.x-p0.x),Math.abs(p1.y-p0.y),Math.abs(p1.z-p0.z)),new THREE.MeshBasicMaterial({visible:false}));
     bx.position.copy(p0).add(p1).multiplyScalar(.5);bx.userData=door;group.add(bx);hot.push(bx)}
   scene.add(group);
-  // stand just inside the door you came through (or the room's first door), looking into the room
-  const door=(fromSlug&&R.doors.find(x=>x.to===fromSlug))||R.doors.find(x=>x.to==='street')||R.doors[0];
-  const bx=door.box,dc=new THREE.Vector2((bx[0]+bx[3])/2,(bx[2]+bx[5])/2),mid=new THREE.Vector2(d.D.X/2,d.D.Z/2),dir=mid.clone().sub(dc).normalize();
-  const sp=dc.clone().addScaledVector(dir,Math.min(13,mid.distanceTo(dc)*.45));camera.position.copy(toScene(d.D,sp.x,15,sp.y));
-  yaw=Math.atan2(camera.position.x,camera.position.z);
+  // stand on the room's freest spot and look the way with the longest view (both worked out with the room)
+  camera.position.copy(toScene(d.D,R.cam[0]+.5,R.cam[1],R.cam[2]+.5));
+  const lk=toScene(d.D,R.look[0],15,R.look[1]);yaw=Math.atan2(-(lk.x-camera.position.x),-(lk.z-camera.position.z));
   cur={b,R,slug};document.getElementById('room').innerHTML=R.title+'<small>'+b.name+'</small>';
   document.querySelectorAll('#list button').forEach(x=>x.classList.toggle('on',x.dataset.slug===slug));try{location.hash=slug}catch(e){}
   f.style.opacity=0}
@@ -92,8 +101,8 @@ cv.addEventListener('pointermove',e=>{if(down){const dx=e.clientX-down.x;if(Math
 cv.addEventListener('pointerup',e=>{cv.classList.remove('drag');if(down&&!down.moved){mouse.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);ray.setFromCamera(mouse,camera);const h=ray.intersectObjects(hot)[0];
     if(h){const to=h.object.userData.to;if(to==='street')toast('Hier geht es hinaus auf die Straße von Würfelstadt.');else{tip.style.display='none';show(to,cur.slug)}}}down=null});
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft')yaw+=.15;if(e.key==='ArrowRight')yaw-=.15});
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight)});
-function frame(){requestAnimationFrame(frame);if(!group)return;camera.rotation.set(pitch,yaw,0,'YXZ');composer.render()}
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);sizeOut()});
+function frame(){requestAnimationFrame(frame);if(!group)return;camera.rotation.set(pitch,yaw,0,'YXZ');outline.uniforms.tDepth.value=composer.readBuffer.depthTexture;composer.render()}
 (async()=>{IDX=await json('interiors');const list=document.getElementById('list');
   for(const b of IDX){const h=document.createElement('h2');h.textContent=b.name;list.appendChild(h);
     for(const r of b.rooms){const bt=document.createElement('button');bt.textContent=r.title;bt.dataset.slug=r.slug;bt.addEventListener('click',()=>show(r.slug));list.appendChild(bt)}}
