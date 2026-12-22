@@ -29,7 +29,8 @@ canvas.drag{cursor:grabbing}canvas.door{cursor:pointer}
 <aside class="card" id="side"><h1>Innenräume</h1><p>Würfelstadt · Ziehen zum Umschauen, Klick auf eine Tür zum Hineingehen</p><div id="list"></div></aside>
 <div class="card" id="room"></div>
 <div id="tip"></div><div class="card" id="toast"></div><div id="fade"></div>
-<div class="card" id="hint">Linke Maustaste halten und ziehen: umschauen · Klick auf eine Tür: in den nächsten Raum</div>
+<div class="card" id="hint">Linke Maustaste halten und ziehen: umschauen · Mausrad oder +/−: zoomen (0: zurück) · Klick auf eine Tür: in den nächsten Raum</div>
+<div class="card" id="zoom" style="top:78px;right:50%;transform:translateX(50%);padding:5px 12px;font-size:13px;opacity:0;transition:opacity .2s">1,0×</div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -101,13 +102,16 @@ function townView(w,h,seed){const P=4,c=document.createElement('canvas');c.width
     g.fillStyle='#4d6f8e';for(let yy=top+4;yy<H-4;yy+=9)for(let xx=x+3;xx<x+bw-4;xx+=6)g.fillRect(xx,yy,3,4);x+=bw+1}
   for(let i=0;i<9;i++){const tx=r()*W,ty=H*.8+r()*H*.15,tr=6+r()*7;g.fillStyle=i%2?'#5f7f45':'#6e8f4c';for(let a=0;a<30;a++)g.fillRect(tx+(r()-.5)*tr*2|0,ty+(r()-.5)*tr*1.4|0,3,3)}
   return c}
-function decalMesh(D,dc){const cv=dc.kind==='board'?chalk(dc.lines||[],dc.w,dc.h):townView(dc.w,dc.h,dc.seed||1);const tx=new THREE.CanvasTexture(cv);tx.magFilter=THREE.NearestFilter;tx.minFilter=THREE.LinearFilter;tx.colorSpace=THREE.SRGBColorSpace;
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(dc.w*S,dc.h*S),new THREE.MeshBasicMaterial({map:tx,color:dc.kind==='board'?0xdddddd:0xffffff}));const c=toScene(D,...dc.c);m.position.copy(c);m.lookAt(c.clone().add(new THREE.Vector3(-dc.n[0],0,dc.n[1])));return m}
+function stamp(lines,w,h){const P=10,c=document.createElement('canvas');c.width=w*P;c.height=h*P;const g=c.getContext('2d'),r=rnd(w*3+h);const L=lines.map(t=>t.toUpperCase());const maxc=Math.max(...L.map(t=>t.length));
+  const sc=Math.max(1,Math.min(Math.floor((c.width-8)/(maxc*4)),Math.floor((c.height-8)/(L.length*6))));let y=Math.round((c.height-L.length*6*sc)/2);
+  L.forEach((t,li)=>{const s2=li?Math.max(1,sc>>1):sc,x0=Math.round((c.width-t.length*4*s2)/2);g.fillStyle='#6b4a2e';[...t].forEach((ch,i)=>{const gl=G3[ch]||G3[' '];for(let k=0;k<15;k++)if(gl[k]==='1'){g.globalAlpha=.7+r()*.3;g.fillRect(x0+(i*4+k%3)*s2,y+Math.floor(k/3)*s2,s2,s2)}});g.globalAlpha=1;y+=6*s2+2});return c}
+function decalMesh(D,dc){const cv=dc.kind==='board'?chalk(dc.lines||[],dc.w,dc.h):dc.kind==='sack'?stamp(dc.lines||[],dc.w,dc.h):townView(dc.w,dc.h,dc.seed||1);const tx=new THREE.CanvasTexture(cv);tx.magFilter=THREE.NearestFilter;tx.minFilter=THREE.LinearFilter;tx.colorSpace=THREE.SRGBColorSpace;
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(dc.w*S,dc.h*S),new THREE.MeshBasicMaterial({map:tx,color:dc.kind==='board'?0xdddddd:0xffffff,transparent:dc.kind==='sack',depthWrite:dc.kind!=='sack'}));const c=toScene(D,...dc.c);m.position.copy(c);m.lookAt(c.clone().add(new THREE.Vector3(-dc.n[0],0,dc.n[1])));return m}
 async function show(slug,fromSlug){const f=document.getElementById('fade');f.style.opacity=1;await new Promise(r=>setTimeout(r,230));
   const b=IDX.find(b=>b.rooms.some(r=>r.slug===slug)),R=b.rooms.find(r=>r.slug===slug);if(group){scene.remove(group);group.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
   const d=await load(slug),G=mesh(d,null,null,false);group=new THREE.Group();const n=new THREE.Mesh(G.n,matN),e=new THREE.Mesh(G.e,matE);n.scale.x=e.scale.x=-1;group.add(n,e);
   for(const L of(d.D.lamps||[]).slice(0,8)){const l=new THREE.PointLight(0xffb870,5,14,1.5);l.position.copy(toScene(d.D,L[0]+.5,L[1],L[2]+.5));group.add(l)}
-  for(const dc of R.decals||[])group.add(decalMesh(d.D,dc));
+  for(const dc of R.decals||[])group.add(decalMesh(d.D,dc));zoomTo(FOV0);
   hot.length=0;for(const door of R.doors){const[a,b2,c,x1,y1,z1]=door.box,p0=toScene(d.D,a,b2,c),p1=toScene(d.D,x1,y1,z1),bx=new THREE.Mesh(new THREE.BoxGeometry(Math.abs(p1.x-p0.x),Math.abs(p1.y-p0.y),Math.abs(p1.z-p0.z)),new THREE.MeshBasicMaterial({visible:false}));
     bx.position.copy(p0).add(p1).multiplyScalar(.5);bx.userData=door;group.add(bx);hot.push(bx)}
   scene.add(group);
@@ -120,12 +124,14 @@ async function show(slug,fromSlug){const f=document.getElementById('fade');f.sty
 function toast(t){const el=document.getElementById('toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2200)}
 const cv=renderer.domElement;let down=null;
 cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,yaw,moved:false};cv.setPointerCapture(e.pointerId);cv.classList.add('drag')});
-cv.addEventListener('pointermove',e=>{if(down){const dx=e.clientX-down.x;if(Math.abs(dx)>4)down.moved=true;yaw=down.yaw+dx*.006;return}
+cv.addEventListener('pointermove',e=>{if(down){const dx=e.clientX-down.x;if(Math.abs(dx)>4)down.moved=true;yaw=down.yaw+dx*.006*fov/FOV0;return}
   mouse.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);ray.setFromCamera(mouse,camera);const h=ray.intersectObjects(hot)[0];
   cv.classList.toggle('door',!!h);if(h){tip.style.display='block';tip.style.left=e.clientX+14+'px';tip.style.top=e.clientY+10+'px';tip.textContent='→ '+h.object.userData.label}else tip.style.display='none'});
 cv.addEventListener('pointerup',e=>{cv.classList.remove('drag');if(down&&!down.moved){mouse.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);ray.setFromCamera(mouse,camera);const h=ray.intersectObjects(hot)[0];
     if(h){const to=h.object.userData.to;if(to==='street')toast('Hier geht es hinaus auf die Straße von Würfelstadt.');else{tip.style.display='none';show(to,cur.slug)}}}down=null});
-addEventListener('keydown',e=>{if(e.key==='ArrowLeft')yaw+=.15;if(e.key==='ArrowRight')yaw-=.15});
+const FOV0=72;let fov=FOV0;function zoomTo(v){fov=Math.max(24,Math.min(FOV0,v));camera.fov=fov;camera.updateProjectionMatrix();const z=document.getElementById('zoom');if(z){z.textContent=(FOV0/fov).toFixed(1).replace('.',',')+'×';z.style.opacity=fov<FOV0-.5?1:0}}
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomTo(fov*Math.exp(e.deltaY*.0012))},{passive:false});
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft')yaw+=.15;if(e.key==='ArrowRight')yaw-=.15;if(e.key==='+'||e.key==='='||e.key==='ArrowUp')zoomTo(fov/1.15);if(e.key==='-'||e.key==='ArrowDown')zoomTo(fov*1.15);if(e.key==='0')zoomTo(FOV0)});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);sizeOut()});
 function frame(){requestAnimationFrame(frame);if(!group)return;camera.rotation.set(pitch,yaw,0,'YXZ');outline.uniforms.tDepth.value=composer.readBuffer.depthTexture;composer.render()}
 (async()=>{IDX=await json('interiors');const list=document.getElementById('list');
