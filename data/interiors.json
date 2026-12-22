@@ -1,0 +1,386 @@
+[
+ {
+  "key": "redaktion",
+  "name": "Redaktion Würfelblatt",
+  "rooms": [
+   {
+    "slug": "int_redaktion_1",
+    "title": "Redaktionsraum",
+    "cam": [
+     35,
+     14,
+     26
+    ],
+    "doors": [
+     {
+      "box": [
+       7,
+       2,
+       51,
+       21,
+       23,
+       56
+      ],
+      "to": "street",
+      "label": "Zur Straße"
+     },
+     {
+      "box": [
+       65,
+       2,
+       35,
+       70,
+       23,
+       49
+      ],
+      "to": "int_redaktion_2",
+      "label": "Büro der Chefredakteurin"
+     }
+    ]
+   },
+   {
+    "slug": "int_redaktion_2",
+    "title": "Büro der Chefredakteurin",
+    "cam": [
+     30,
+     14,
+     30
+    ],
+    "doors": [
+     {
+      "box": [
+       0,
+       2,
+       17,
+       5,
+       23,
+       31
+      ],
+      "to": "int_redaktion_1",
+      "label": "Zurück in den Redaktionsraum"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "key": "cafe",
+  "name": "Café am Markt",
+  "rooms": [
+   {
+    "slug": "int_cafe_1",
+    "title": "Gastraum",
+    "cam": [
+     30,
+     14,
+     28
+    ],
+    "doors": [
+     {
+      "box": [
+       28,
+       2,
+       0,
+       43,
+       23,
+       5
+      ],
+      "to": "street",
+      "label": "Zur Straße"
+     },
+     {
+      "box": [
+       67,
+       2,
+       39,
+       72,
+       23,
+       53
+      ],
+      "to": "int_cafe_2",
+      "label": "Küche"
+     }
+    ]
+   },
+   {
+    "slug": "int_cafe_2",
+    "title": "Küche",
+    "cam": [
+     26,
+     14,
+     34
+    ],
+    "doors": [
+     {
+      "box": [
+       0,
+       2,
+       17,
+       5,
+       23,
+       31
+      ],
+      "to": "int_cafe_1",
+      "label": "Zurück in den Gastraum"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "key": "baeckerei",
+  "name": "Bäckerei Huber",
+  "rooms": [
+   {
+    "slug": "int_baeckerei_1",
+    "title": "Laden",
+    "cam": [
+     32,
+     14,
+     16
+    ],
+    "doors": [
+     {
+      "box": [
+       25,
+       2,
+       0,
+       40,
+       23,
+       5
+      ],
+      "to": "street",
+      "label": "Zur Straße"
+     },
+     {
+      "box": [
+       59,
+       2,
+       35,
+       64,
+       23,
+       49
+      ],
+      "to": "int_baeckerei_2",
+      "label": "Backstube"
+     }
+    ]
+   },
+   {
+    "slug": "int_baeckerei_2",
+    "title": "Backstube",
+    "cam": [
+     30,
+     14,
+     34
+    ],
+    "doors": [
+     {
+      "box": [
+       0,
+       2,
+       17,
+       5,
+       23,
+       31
+      ],
+      "to": "int_baeckerei_1",
+      "label": "Zurück in den Laden"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "key": "rathaus",
+  "name": "Rathaus",
+  "rooms": [
+   {
+    "slug": "int_rathaus_1",
+    "title": "Eingangshalle",
+    "cam": [
+     38,
+     14,
+     26
+    ],
+    "doors": [
+     {
+      "box": [
+       31,
+       2,
+       0,
+       47,
+       27,
+       5
+      ],
+      "to": "street",
+      "label": "Zur Straße"
+     },
+     {
+      "box": [
+       71,
+       2,
+       39,
+       76,
+       23,
+       53
+      ],
+      "to": "int_rathaus_2",
+      "label": "Bürgeramt"
+     }
+    ]
+   },
+   {
+    "slug": "int_rathaus_2",
+    "title": "Bürgeramt",
+    "cam": [
+     30,
+     14,
+     18
+    ],
+    "doors": [
+     {
+      "box": [
+       0,
+       2,
+       19,
+       5,
+       23,
+       33
+      ],
+      "to": "int_rathaus_1",
+      "label": "Zurück in die Eingangshalle"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "key": "bibliothek",
+  "name": "Stadtbibliothek",
+  "rooms": [
+   {
+    "slug": "int_bibliothek_1",
+    "title": "Lesesaal",
+    "cam": [
+     41,
+     14,
+     30
+    ],
+    "doors": [
+     {
+      "box": [
+       34,
+       2,
+       0,
+       49,
+       25,
+       5
+      ],
+      "to": "street",
+      "label": "Zur Straße"
+     },
+     {
+      "box": [
+       76,
+       2,
+       45,
+       81,
+       23,
+       59
+      ],
+      "to": "int_bibliothek_2",
+      "label": "Kinderecke"
+     }
+    ]
+   },
+   {
+    "slug": "int_bibliothek_2",
+    "title": "Kinderecke",
+    "cam": [
+     29,
+     14,
+     31
+    ],
+    "doors": [
+     {
+      "box": [
+       0,
+       2,
+       18,
+       5,
+       23,
+       32
+      ],
+      "to": "int_bibliothek_1",
+      "label": "Zurück in den Lesesaal"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "key": "wohnung",
+  "name": "Deine Wohnung",
+  "rooms": [
+   {
+    "slug": "int_wohnung_1",
+    "title": "Wohnzimmer mit Küche",
+    "cam": [
+     34,
+     14,
+     26
+    ],
+    "doors": [
+     {
+      "box": [
+       5,
+       2,
+       51,
+       19,
+       23,
+       56
+      ],
+      "to": "street",
+      "label": "Zum Treppenhaus"
+     },
+     {
+      "box": [
+       65,
+       2,
+       37,
+       70,
+       23,
+       51
+      ],
+      "to": "int_wohnung_2",
+      "label": "Schlafzimmer"
+     }
+    ]
+   },
+   {
+    "slug": "int_wohnung_2",
+    "title": "Schlafzimmer",
+    "cam": [
+     28,
+     14,
+     18
+    ],
+    "doors": [
+     {
+      "box": [
+       0,
+       2,
+       17,
+       5,
+       23,
+       31
+      ],
+      "to": "int_wohnung_1",
+      "label": "Zurück ins Wohnzimmer"
+     }
+    ]
+   }
+  ]
+ }
+]
