@@ -139,7 +139,7 @@ cv.addEventListener('click',e=>{if(!locked()){mx=e.clientX;my=e.clientY}const h=
   if(h){const to=h.object.userData.to;if(to==='street')toast('Hier geht es hinaus auf die Straße von Würfelstadt.');else{tip.style.display='none';show(to,cur.slug)}return}
   if(!lookOn)setLook(true);if(!locked()){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(err){}}});
 addEventListener('keydown',e=>{if(e.key==='q'||e.key==='Q')setLook(!lookOn)});
-const FOV0=72;let fov=FOV0;function zoomTo(v){fov=Math.max(24,Math.min(FOV0,v));camera.fov=fov;camera.updateProjectionMatrix();const z=document.getElementById('zoom');if(z){z.textContent=(FOV0/fov).toFixed(1).replace('.',',')+'×';z.style.opacity=fov<FOV0-.5?1:0}}
+const FOV0=72;let fov=FOV0;function zoomTo(v){fov=Math.max(24,Math.min(96,v));camera.fov=fov;camera.updateProjectionMatrix();const z=document.getElementById('zoom');if(z){z.textContent=(FOV0/fov).toFixed(1).replace('.',',')+'×';z.style.opacity=Math.abs(fov-FOV0)>.5?1:0}}
 cv.addEventListener('wheel',e=>{e.preventDefault();zoomTo(fov*Math.exp(e.deltaY*.0012))},{passive:false});
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft')yaw+=.15;if(e.key==='ArrowRight')yaw-=.15;if(e.key.startsWith('Arrow'))aim();if(e.key==='+'||e.key==='='||e.key==='ArrowUp')zoomTo(fov/1.15);if(e.key==='-'||e.key==='ArrowDown')zoomTo(fov*1.15);if(e.key==='0')zoomTo(FOV0)});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);sizeOut()});
