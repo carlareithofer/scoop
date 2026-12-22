@@ -8,8 +8,10 @@
 :root{--bg:#2a1f24;--card:rgba(48,36,42,.82);--ink:#fff3e6;--soft:#d9c3b4;--acc:#f2955e}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,sans-serif;overflow:hidden}
-canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;cursor:grab;touch-action:none}
-canvas.drag{cursor:grabbing}canvas.door{cursor:pointer}
+canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;cursor:crosshair;touch-action:none}
+canvas.door{cursor:pointer}canvas.free{cursor:default}canvas.free.door{cursor:pointer}
+#cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(255,248,235,.85);box-shadow:0 0 0 1.5px rgba(40,25,30,.55);z-index:4;pointer-events:none;display:none}
+#hint.off{color:#ffb070}
 .card{position:fixed;background:var(--card);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.12);border-radius:14px;z-index:5}
 #side{top:12px;left:12px;padding:10px;width:230px;max-height:calc(100% - 24px);overflow:auto}
 #side h1{margin:0 6px 2px;font-size:22px;font-weight:600}#side p{margin:0 6px 10px;font-size:12.5px;color:var(--soft)}
@@ -26,10 +28,10 @@ canvas.drag{cursor:grabbing}canvas.door{cursor:pointer}
 </style>
 </head>
 <body>
-<aside class="card" id="side"><h1>Innenräume</h1><p>Würfelstadt · Ziehen zum Umschauen, Klick auf eine Tür zum Hineingehen</p><div id="list"></div></aside>
+<aside class="card" id="side"><h1>Innenräume</h1><p>Würfelstadt · Maus bewegen zum Umschauen, Klick auf eine Tür zum Hineingehen</p><div id="list"></div></aside>
 <div class="card" id="room"></div>
-<div id="tip"></div><div class="card" id="toast"></div><div id="fade"></div>
-<div class="card" id="hint">Linke Maustaste halten und ziehen: umschauen · Mausrad oder +/−: zoomen (0: zurück) · Klick auf eine Tür: in den nächsten Raum</div>
+<div id="tip"></div><div id="cross"></div><div class="card" id="toast"></div><div id="fade"></div>
+<div class="card" id="hint">Maus bewegen: umschauen (Klick: Maus fangen) · Q: Maus frei · Mausrad oder +/−: zoomen (0: zurück) · Tür anklicken: in den nächsten Raum</div>
 <div class="card" id="zoom" style="top:78px;right:50%;transform:translateX(50%);padding:5px 12px;font-size:13px;opacity:0;transition:opacity .2s">1,0×</div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
@@ -122,16 +124,24 @@ async function show(slug,fromSlug){const f=document.getElementById('fade');f.sty
   document.querySelectorAll('#list button').forEach(x=>x.classList.toggle('on',x.dataset.slug===slug));try{location.hash=slug}catch(e){}
   f.style.opacity=0}
 function toast(t){const el=document.getElementById('toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2200)}
-const cv=renderer.domElement;let down=null;
-cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,yaw,moved:false};cv.setPointerCapture(e.pointerId);cv.classList.add('drag')});
-cv.addEventListener('pointermove',e=>{if(down){const dx=e.clientX-down.x;if(Math.abs(dx)>4)down.moved=true;yaw=down.yaw+dx*.006*fov/FOV0;return}
-  mouse.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);ray.setFromCamera(mouse,camera);const h=ray.intersectObjects(hot)[0];
-  cv.classList.toggle('door',!!h);if(h){tip.style.display='block';tip.style.left=e.clientX+14+'px';tip.style.top=e.clientY+10+'px';tip.textContent='→ '+h.object.userData.label}else tip.style.display='none'});
-cv.addEventListener('pointerup',e=>{cv.classList.remove('drag');if(down&&!down.moved){mouse.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);ray.setFromCamera(mouse,camera);const h=ray.intersectObjects(hot)[0];
-    if(h){const to=h.object.userData.to;if(to==='street')toast('Hier geht es hinaus auf die Straße von Würfelstadt.');else{tip.style.display='none';show(to,cur.slug)}}}down=null});
+const cv=renderer.domElement,cross=document.getElementById('cross'),hintEl=document.getElementById('hint'),HINT=hintEl.textContent;let lookOn=true,mx=innerWidth/2,my=innerHeight/2;
+const locked=()=>document.pointerLockElement===cv;
+function doorAt(x,y){mouse.set(x/innerWidth*2-1,-y/innerHeight*2+1);ray.setFromCamera(mouse,camera);return ray.intersectObjects(hot)[0]}
+function aim(){const L=locked(),x=L?innerWidth/2:mx,y=L?innerHeight/2:my,h=group?doorAt(x,y):null;cv.classList.toggle('door',!!h&&!L);
+  if(h){tip.style.display='block';tip.style.left=x+14+'px';tip.style.top=y+10+'px';tip.textContent='→ '+h.object.userData.label}else tip.style.display='none';return h}
+function setLook(on){lookOn=on;cv.classList.toggle('free',!on);hintEl.classList.toggle('off',!on);
+  hintEl.textContent=on?HINT:'Maus frei – Q oder Klick ins Bild: wieder umschauen';if(!on&&locked())document.exitPointerLock()}
+document.addEventListener('pointerlockchange',()=>{cross.style.display=locked()?'block':'none';aim()});
+cv.addEventListener('pointermove',e=>{if(!locked()){mx=e.clientX;my=e.clientY}
+  if(lookOn){const dx=e.movementX||0;if(Math.abs(dx)<300)yaw-=dx*.0042*fov/FOV0}aim()});
+cv.addEventListener('pointerleave',()=>{if(!locked())tip.style.display='none'});
+cv.addEventListener('click',e=>{if(!locked()){mx=e.clientX;my=e.clientY}const h=aim();
+  if(h){const to=h.object.userData.to;if(to==='street')toast('Hier geht es hinaus auf die Straße von Würfelstadt.');else{tip.style.display='none';show(to,cur.slug)}return}
+  if(!lookOn)setLook(true);if(!locked()){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(err){}}});
+addEventListener('keydown',e=>{if(e.key==='q'||e.key==='Q')setLook(!lookOn)});
 const FOV0=72;let fov=FOV0;function zoomTo(v){fov=Math.max(24,Math.min(FOV0,v));camera.fov=fov;camera.updateProjectionMatrix();const z=document.getElementById('zoom');if(z){z.textContent=(FOV0/fov).toFixed(1).replace('.',',')+'×';z.style.opacity=fov<FOV0-.5?1:0}}
 cv.addEventListener('wheel',e=>{e.preventDefault();zoomTo(fov*Math.exp(e.deltaY*.0012))},{passive:false});
-addEventListener('keydown',e=>{if(e.key==='ArrowLeft')yaw+=.15;if(e.key==='ArrowRight')yaw-=.15;if(e.key==='+'||e.key==='='||e.key==='ArrowUp')zoomTo(fov/1.15);if(e.key==='-'||e.key==='ArrowDown')zoomTo(fov*1.15);if(e.key==='0')zoomTo(FOV0)});
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft')yaw+=.15;if(e.key==='ArrowRight')yaw-=.15;if(e.key.startsWith('Arrow'))aim();if(e.key==='+'||e.key==='='||e.key==='ArrowUp')zoomTo(fov/1.15);if(e.key==='-'||e.key==='ArrowDown')zoomTo(fov*1.15);if(e.key==='0')zoomTo(FOV0)});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);sizeOut()});
 function frame(){requestAnimationFrame(frame);if(!group)return;camera.rotation.set(pitch,yaw,0,'YXZ');outline.uniforms.tDepth.value=composer.readBuffer.depthTexture;composer.render()}
 (async()=>{IDX=await json('interiors');const list=document.getElementById('list');
