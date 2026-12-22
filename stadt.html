@@ -90,7 +90,7 @@ const sun=new THREE.DirectionalLight(0xffffff,3);sun.castShadow=true;sun.shadow.
 const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.45,.5,.82);composer.addPass(bloom);composer.addPass(new OutputPass());
 const MODES={tag:{top:'#78a4d6',hor:'#f7e4c4',fog:'#c8d4de',sun:'#ffcf8a',si:3.2,dir:[-.6,.85,-.8],hs:'#f2dfc0',hg:'#a87c48',hi:1.1,glow:.95,bl:.3,water:'#5f93ad'},
   abend:{top:'#5a64a8',hor:'#ffb070',fog:'#d8a48e',sun:'#ffb060',si:3.4,dir:[-1,.42,-.55],hs:'#c8b0d0',hg:'#7a5236',hi:1.0,glow:1.25,bl:.6,water:'#6f7fa8'},
-  nacht:{top:'#070b26',hor:'#26305e',fog:'#141a3a',sun:'#8fa2ff',si:.5,dir:[.4,1,-.6],hs:'#34408a',hg:'#151520',hi:.45,glow:1.45,bl:.75,water:'#1d2a52'}};
+  nacht:{top:'#070b26',hor:'#26305e',fog:'#141a3a',sun:'#8fa2ff',si:.5,dir:[.4,1,-.6],hs:'#34408a',hg:'#151520',hi:.45,glow:1.25,bl:.6,water:'#1d2a52'}};
 
 // ------------------------------------------------------------------ terrain
 const PAL=[[118,138,66],[150,148,76],[148,138,126],[172,162,146],[132,100,68],[98,102,114],[240,244,248],[150,130,100],[112,102,94],[196,122,52],[132,152,74]];
@@ -197,7 +197,7 @@ function place(W,t){const P=W.def.pts,sp=W.def.speed;let x,z,dx=0,dz=-1,y=W.def.
 const lamps=[];let mode='abend';
 function setMode(k){mode=k;const M=MODES[k];skyU.top.value.set(M.top).convertSRGBToLinear();skyU.hor.value.set(M.hor).convertSRGBToLinear();scene.fog.color.set(M.fog);sun.color.set(M.sun);sun.intensity=M.si;
   hemi.color.set(M.hs);hemi.groundColor.set(M.hg);hemi.intensity=M.hi;matE.color.setScalar(M.glow);bloom.strength=M.bl;waterMat.color.set(M.water);placeSun();bake();
-  lamps.forEach(l=>l.intensity=k==='tag'?0:(k==='abend'?6:12));document.querySelectorAll('#time button').forEach(b=>b.classList.toggle('on',b.dataset.t===k));try{localStorage.setItem('wsCityMode',k)}catch(e){}}
+  lamps.forEach(l=>l.intensity=k==='tag'?0:6);document.querySelectorAll('#time button').forEach(b=>b.classList.toggle('on',b.dataset.t===k));try{localStorage.setItem('wsCityMode',k)}catch(e){}}
 let water=null,C=null;const waterMat=new THREE.MeshStandardMaterial({color:'#5f93ad',roughness:.15,metalness:.2,transparent:true,opacity:.86});bakeable(waterMat);
 function bake(){if(!renderer.shadowMap.enabled||!C||loading==='build')return;for(const o of lodObjs){o.autoUpdate=false;o.levels.forEach((l,j)=>l.object.visible=j===0)}
   for(const m of staticCasters)m.castShadow=true;for(const m of dynCasters)m.castShadow=false;staticShadow.value=null;renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera);
@@ -232,38 +232,50 @@ async function build(){
   // people, animals, vehicles
   const cache={};prog('Leute kommen auf die Straße …');
   for(const def of C.walkers){if(def.slug==='p_reporterin')continue;if(!cache[def.slug]){cache[def.slug]=await load(def.slug);prog()}const A=actor(cache[def.slug]);scene.add(A.o);const W={def,A};walkers.push(W);place(W,0)}
+  if(C.walk){const w=C.walk;WALK={...w,bits:await inflate(w.data)}}
   await spawn();
   for(const[slug,x,y,z,rot]of C.parked){if(!cache[slug]){cache[slug]=await load(slug);prog()}const A=actor(cache[slug]);A.o.position.set(x*S,y*S,z*S);A.o.rotation.y=rot;scene.add(A.o)}
   // shadows cover the town
   const sc=sun.shadow.camera;Object.assign(sc,{left:-135,right:135,top:135,bottom:-135,near:1,far:1000});sc.updateProjectionMatrix();
 }
 // ------------------------------------------------------------------ you: the reporter, seen from behind
-const keys=new Set(),UP=3.2,DOWN=3.5,RING=[[1.8,0],[-1.8,0],[0,1.8],[0,-1.8],[1.3,1.3],[-1.3,1.3],[1.3,-1.3],[-1.3,-1.3]];
-const P={x:0,y:0,z:0,ty:0,yaw:0,ph:0,moving:false};let me=null,walk=false;
+// Rules (1 cube of the terrain = 2 small voxels): a step of one cube is walked up by itself, two cubes need a jump
+// (Space). You can go anywhere there is free space, except into the forest; the walk map, worked out once from the
+// town (walkmap.py), only holds places you can also get back from, so you never get stuck in a hole. R: back to the newspaper.
+const keys=new Set(),STEP=2.2,JUMPH=4.8,GRAV=170,BODY=14,RING=[[1.6,0],[-1.6,0],[0,1.6],[0,-1.6],[1.1,1.1],[-1.1,1.1],[1.1,-1.1],[-1.1,-1.1]];
+const P={x:0,y:0,z:0,ry:0,vy:0,air:false,yaw:0,ph:0,moving:false};let me=null,walk=false,WALK=null,HOME=null;
 const camWant=new THREE.Vector3();let camHas=false;
 function cellOf(x,z){const{nx,nz,cell,x0,z0}=NEAR;const i=Math.floor((x-x0)/cell),k=Math.floor((z-z0)/cell);return(i<0||k<0||i>=nx||k>=nz)?-1:k*nx+i}
 function ground(x,z){const c=cellOf(x,z);if(c<0)return null;const h=NEAR.h[c];if(NEAR.m[c]===7&&h<=-6)return null;return h}
-function headroom(x,t,z,from){for(let k=from;k<14;k++)if(solid(x,t+k+.5,z))return false;return true}
-function standAt(x,z,y){let best=null;const g=ground(x,z);if(g!==null&&g<=y+UP&&g>=y-DOWN&&headroom(x,g,z,0))best=g;
-  for(let yy=Math.floor(y+UP);yy>=Math.floor(y-DOWN)-1;yy--){if(solid(x,yy+.5,z)){const t=yy+1;if(headroom(x,t,z,0)&&(best===null||t>best))best=t;break}}return best}
-function canStand(x,z,y,mx=0,mz=0){const t=standAt(x,z,y);if(t===null)return null;
-  for(const[ox,oz]of RING){if((mx||mz)&&ox*mx+oz*mz<=0)continue;const g=ground(x+ox,z+oz);if(g===null||g>t+UP)return null;if(!headroom(x+ox,t,z+oz,Math.ceil(UP)))return null}return t}
-function step(nx,nz){const t=canStand(nx,nz,P.y,nx-P.x,nz-P.z);if(t===null)return false;P.x=nx;P.z=nz;P.ty=t;return true}
+function walkOK(x,z){if(!WALK)return true;const i=Math.floor(x-WALK.x0),k=Math.floor(z-WALK.z0);if(i<0||k<0||i>=WALK.w||k>=WALK.d)return false;const n=k*WALK.w+i;return(WALK.bits[n>>3]&(128>>(n&7)))!==0}
+function headroom(x,t,z,from){for(let k=from;k<BODY;k++)if(solid(x,t+k+.5,z))return false;return true}
+function floorAt(x,z,top){let best=-1e9;const g=ground(x,z);if(g!==null&&g<=top+.01&&headroom(x,g,z,0))best=g;
+  for(let yy=Math.floor(top)-1;yy>top-60;yy--){if(solid(x,yy+.5,z)){const t=yy+1;if(t>best&&headroom(x,t,z,0))best=t;break}if(yy<best)break}return best}
+function bodyFree(x,z,feet,lift,mx,mz){for(const[ox,oz]of[[0,0],...RING]){if((ox||oz)&&ox*mx+oz*mz<=0)continue;const px=x+ox,pz=z+oz,g=ground(px,pz);
+    if(g!==null&&g>feet+lift)return false;for(let k=Math.ceil(lift);k<BODY;k++)if(solid(px,feet+k+.5,pz))return false}return true}
+function canStand(x,z,y){if(!walkOK(x,z))return null;const t=floorAt(x,z,y+STEP);if(t<-1e8||!bodyFree(x,z,t,.3,0,0))return null;return t}
+function step(nx,nz){if(!walkOK(nx,nz))return false;const lift=P.air?.3:STEP;if(!bodyFree(nx,nz,P.y,lift,nx-P.x,nz-P.z))return false;
+  const f=floorAt(nx,nz,P.y+lift);if(f<-1e8)return false;P.x=nx;P.z=nz;
+  if(!P.air){if(f>=P.y-STEP-.01&&f>-1e8)P.y=f;else{P.air=true;P.vy=0}}return true}
+function jump(){if(me&&walk&&!P.air){P.air=true;P.vy=Math.sqrt(2*GRAV*JUMPH)}}
+function home(){if(!HOME)return;Object.assign(P,HOME,{vy:0,air:false});P.ry=P.y;if(walk)ws.walk(true)}
 function walkTick(dt){if(!me)return;let fx=0,fz=0;
   if(walk){const f=controls.target.clone().sub(camera.position);f.y=0;f.normalize();const r={x:-f.z,z:f.x};
     const k=n=>keys.has(n);const a=(k('w')||k('arrowup')?1:0)-(k('s')||k('arrowdown')?1:0),b=(k('d')||k('arrowright')?1:0)-(k('a')||k('arrowleft')?1:0);
     fx=f.x*a+r.x*b;fz=f.z*a+r.z*b;const l=Math.hypot(fx,fz);if(l){fx/=l;fz/=l}}
-  const run=keys.has('shift'),spd=(run?34:15);P.moving=!!(fx||fz);
-  if(P.moving){let left=spd*Math.min(dt,.05);while(left>0){const d=Math.min(left,.8);left-=d;const nx=P.x+fx*d,nz=P.z+fz*d;if(!step(nx,nz)&&!step(nx,P.z)&&!step(P.x,nz))break}
-    const want=Math.atan2(-fx,-fz);let dy=want-P.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));P.yaw+=dy*Math.min(1,dt*12);P.ph+=dt*spd/9}
-  P.y+=(P.ty-P.y)*Math.min(1,dt*14);me.o.position.set(P.x*S,P.y*S,P.z*S);me.o.rotation.y=P.yaw;animate(me,P.moving?P.ph:clock.elapsedTime,true,P.moving)}
-const head=()=>new THREE.Vector3(P.x*S,(P.y+12)*S,P.z*S);
+  const run=keys.has('shift'),spd=(run?46:25);P.moving=!!(fx||fz);dt=Math.min(dt,.05);
+  if(P.moving){let left=spd*dt;while(left>0){const d=Math.min(left,.7);left-=d;const nx=P.x+fx*d,nz=P.z+fz*d;if(!step(nx,nz)&&!step(nx,P.z)&&!step(P.x,nz))break}
+    const want=Math.atan2(-fx,-fz);let dy=want-P.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));P.yaw+=dy*Math.min(1,dt*12);P.ph+=dt*spd/12}
+  if(P.air){const before=P.y;P.vy-=GRAV*dt;P.y+=P.vy*dt;if(P.vy>0&&solid(P.x,P.y+BODY+.5,P.z)){P.vy=0}
+    const f=floorAt(P.x,P.z,Math.max(before,P.y)+.3);if(P.y<=f){P.y=f;P.vy=0;P.air=false}else if(f<-1e8&&P.y<before-80)home()}
+  P.ry=P.air?P.y:P.ry+(P.y-P.ry)*Math.min(1,dt*16);me.o.position.set(P.x*S,P.ry*S,P.z*S);me.o.rotation.y=P.yaw;animate(me,P.moving?P.ph:clock.elapsedTime,true,P.moving&&!P.air)}
+const head=()=>new THREE.Vector3(P.x*S,(P.ry+12)*S,P.z*S);
 function camFollow(){if(!walk||fly)return;const h=head(),d=h.clone().sub(controls.target);if(camHas)camera.position.copy(camWant);camera.position.add(d);controls.target.copy(h)}
 function camCollide(){if(!walk)return;camWant.copy(camera.position);camHas=true;const t=controls.target,v=camera.position.clone().sub(t),L=v.length();let ok=1;
   for(let i=1;i<=24;i++){const f=i/24,p=t.clone().addScaledVector(v,f),x=p.x/S,y=p.y/S,z=p.z/S,g=ground(x,z);if(solid(x,y,z)||(g!==null&&y<g+1)){ok=Math.max(Math.min(1,2.2/L),(i-1)/24);break}}
   if(ok<1)camera.position.copy(t).addScaledVector(v,ok)}
 function setWalk(on){walk=on;document.getElementById('walkb').classList.toggle('on',on);
-  document.getElementById('hint').textContent=on?'WASD / Pfeile: gehen · Shift: rennen · Ziehen: umschauen · Scrollen: näher':'Ziehen: drehen · Scrollen: zoomen · Rechtsklick: verschieben';
+  document.getElementById('hint').textContent=on?'WASD / Pfeile: gehen · Shift: rennen · Leertaste: springen · R: zur Redaktion · Ziehen: umschauen':'Ziehen: drehen · Scrollen: zoomen · Rechtsklick: verschieben';
   Object.assign(controls,on?{minDistance:1.2,maxDistance:30,enablePan:false,zoomToCursor:false}:{minDistance:4,maxDistance:2200,enablePan:true,zoomToCursor:true});camHas=false;
   if(on){document.querySelectorAll('#views button').forEach(b=>b.classList.remove('on'));const h=head(),back=new THREE.Vector3(Math.sin(P.yaw),0,Math.cos(P.yaw));
     fly={p0:camera.position.clone(),t0:controls.target.clone(),p:h.clone().addScaledVector(back,6.5).add(new THREE.Vector3(0,4,0)),t:h,s:performance.now()}}}
@@ -275,9 +287,10 @@ async function spawn(){me=actor(await load('p_reporterin'));scene.add(me.o);
   for(let r=14;r<70&&!best;r+=3)for(let da=0;da<1.3&&!best;da+=.12)for(const sg of[1,-1]){const a=front+sg*da,x=dx0+Math.sin(a)*r,z=dz0+Math.cos(a)*r,g=ground(x,z);if(g===null)continue;
     const t=canStand(x,z,g);if(t===null)continue;const bl=Math.hypot(x-dx0,z-dz0),bx=(x-dx0)/bl,bz=(z-dz0)/bl;if(clear(x,t,z,bx,bz)){best={x,z,t,yaw:Math.atan2(bx,bz)};break}}
   if(!best)for(let r=0;r<80&&!best;r+=1.5)for(let a=0;a<6.28;a+=.4){const x=dx0+Math.cos(a)*r,z=dz0+Math.sin(a)*r,g=ground(x,z);if(g===null)continue;const t=canStand(x,z,g);if(t!==null){best={x,z,t,yaw:rot+Math.PI};break}}
-  if(best){P.x=best.x;P.z=best.z;P.y=P.ty=best.t;P.yaw=best.yaw;walkTick(0)}}
+  if(best){P.x=best.x;P.z=best.z;P.y=P.ry=best.t;P.yaw=best.yaw;HOME={x:P.x,z:P.z,y:P.y,yaw:P.yaw};walkTick(0)}}
 addEventListener('keydown',e=>{if(e.target.tagName==='SELECT'||e.metaKey||e.ctrlKey)return;const k=e.key.toLowerCase();
-  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(k)){if(!walk&&k!=='shift'&&me&&!loading)setWalk(true);keys.add(k);if(k.startsWith('arrow'))e.preventDefault()}});
+  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(k)){if(!walk&&k!=='shift'&&me&&!loading)setWalk(true);keys.add(k);if(k.startsWith('arrow'))e.preventDefault()}
+  if(k===' '&&me&&!loading){e.preventDefault();if(!walk)setWalk(true);jump()}if(k==='r'&&walk)home()});
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>keys.clear());
 
 // ------------------------------------------------------------------ views and controls
@@ -296,7 +309,7 @@ let tPrev=0;function frame(){requestAnimationFrame(frame);if(loading)return;cons
   if(fly){const k=Math.min(1,(performance.now()-fly.s)/1600),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;camera.position.lerpVectors(fly.p0,fly.p,e);controls.target.lerpVectors(fly.t0,fly.t,e);if(k>=1)fly=null}
   for(const W of walkers){const moving=on&&W.def.speed>0;if(on)place(W,t);animate(W.A,t+W.def.t0,on,moving||W.def.kind==='flutter')}
   walkTick(dt);camFollow();controls.update();camCollide();sky.position.copy(camera.position);updateStatics();if(Q==='niedrig')renderer.render(scene,camera);else composer.render()}
-window.ws={walk:on=>{setWalk(on);fly=null;const h=head(),back=new THREE.Vector3(Math.sin(P.yaw),0,Math.cos(P.yaw));camera.position.copy(h).addScaledVector(back,6.5).add(new THREE.Vector3(0,4,0));controls.target.copy(h);camHas=false;controls.update()},me:()=>({...P}),key:(k,on)=>on?keys.add(k):keys.delete(k),go:k=>go(C.views[k],true),mode:setMode,still:()=>{animBox.checked=false},
+window.ws={sim:(sec,ks,jumpEvery)=>{keys.clear();ks.forEach(k=>keys.add(k));const out=[];let t=0,nj=jumpEvery||1e9;for(let i=0;i<sec*60;i++){t+=1/60;if(t>=nj){jump();nj+=jumpEvery}walkTick(1/60);camFollow();controls.update();if(i%30===0)out.push([+P.x.toFixed(1),+P.z.toFixed(1),+P.y.toFixed(1),P.air])}keys.clear();return out},tp:(x,z,yaw)=>{P.x=x;P.z=z;P.y=P.ry=floorAt(x,z,300);P.air=false;P.vy=0;if(yaw!==undefined)P.yaw=yaw;ws.walk(true);return{...P,ok:walkOK(x,z)}},walk:on=>{setWalk(on);fly=null;const h=head(),back=new THREE.Vector3(Math.sin(P.yaw),0,Math.cos(P.yaw));camera.position.copy(h).addScaledVector(back,6.5).add(new THREE.Vector3(0,4,0));controls.target.copy(h);camHas=false;controls.update()},me:()=>({...P}),key:(k,on)=>on?keys.add(k):keys.delete(k),go:k=>go(C.views[k],true),mode:setMode,still:()=>{animBox.checked=false},
   stats:()=>{controls.update();updateStatics(true);renderer.info.autoReset=false;renderer.info.reset();if(Q==='niedrig')renderer.render(scene,camera);else composer.render();const r=renderer.info.render,o={calls:r.calls,tris:r.triangles,geos:renderer.info.memory.geometries};renderer.shadowMap.enabled=false;renderer.info.reset();renderer.render(scene,camera);o.mainOnly=[renderer.info.render.calls,renderer.info.render.triangles];renderer.shadowMap.enabled=Q!=='niedrig';let n=0,inst=0;scene.traverse(x=>{if(x.isMesh){n++;if(x.isInstancedMesh)inst+=x.count}});o.meshes=n;o.instances=inst;const br={};for(const g of statics){let t=0;for(const lv of g.L)for(const im of lv.ims)t+=im.count*(im.geometry.index?im.geometry.index.count:0)/3;br[g.name]=Math.round(t/1000)}for(const x of lodObjs){const lv=x.levels.find(l=>l.object.visible);if(!lv)continue;let t=0;lv.object.traverse(m=>{if(m.isMesh&&m.geometry.index)t+=m.geometry.index.count/3});const k=x.userData.name||'lod';br[k]=(br[k]||0)+Math.round(t/1000)}o.top=Object.entries(br).sort((a,b)=>b[1]-a[1]).slice(0,12);let tt=0;scene.traverse(x=>{if(x.isMesh&&!x.isInstancedMesh&&x.geometry.index&&!(x.parent&&x.parent.parent&&x.parent.parent.isLOD))tt+=x.geometry.index.count/3});o.plainK=Math.round(tt/1000);renderer.info.autoReset=true;return o}};
 try{mode=localStorage.getItem('wsCityMode')||'abend'}catch(e){}
 build().then(()=>{const nav=document.getElementById('views');for(const k of Object.keys(C.views)){const b=document.createElement('button');b.textContent=k;b.addEventListener('click',()=>{go(C.views[k]);nav.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});nav.appendChild(b)}
