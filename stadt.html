@@ -254,8 +254,8 @@ function floorAt(x,z,top){let best=-1e9;const g=ground(x,z);if(g!==null&&g<=top+
 function bodyFree(x,z,feet,lift,mx,mz){for(const[ox,oz]of[[0,0],...RING]){if((ox||oz)&&ox*mx+oz*mz<=0)continue;const px=x+ox,pz=z+oz,g=ground(px,pz);
     if(g!==null&&g>feet+lift)return false;for(let k=Math.ceil(lift);k<BODY;k++)if(solid(px,feet+k+.5,pz))return false}return true}
 function canStand(x,z,y){if(!walkOK(x,z))return null;const t=floorAt(x,z,y+STEP);if(t<-1e8||!bodyFree(x,z,t,.3,0,0))return null;return t}
-function step(nx,nz){if(!walkOK(nx,nz))return false;const lift=P.air?.3:STEP;if(!bodyFree(nx,nz,P.y,lift,nx-P.x,nz-P.z))return false;
-  const f=floorAt(nx,nz,P.y+lift);if(f<-1e8)return false;P.x=nx;P.z=nz;
+function step(nx,nz){if(!walkOK(nx,nz))return false;const lift=P.air?.3:STEP;const f=floorAt(nx,nz,P.y+lift);if(f<-1e8)return false;
+  const base=P.air?P.y:Math.max(P.y,f);if(!bodyFree(nx,nz,base,lift,nx-P.x,nz-P.z))return false;P.x=nx;P.z=nz;
   if(!P.air){if(f>=P.y-STEP-.01&&f>-1e8)P.y=f;else{P.air=true;P.vy=0}}return true}
 function jump(){if(me&&walk&&!P.air){P.air=true;P.vy=Math.sqrt(2*GRAV*JUMPH)}}
 function home(){if(!HOME)return;Object.assign(P,HOME,{vy:0,air:false});P.ry=P.y;if(walk)ws.walk(true)}
