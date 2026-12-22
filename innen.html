@@ -75,7 +75,7 @@ const outline=new ShaderPass({uniforms:{tDiffuse:{value:null},tDepth:{value:null
     float e=step(.06*m+.04,z-m);gl_FragColor=vec4(mix(c.rgb,c.rgb*vec3(.32,.24,.26),e*.8),c.a);}`});
 composer.addPass(outline);composer.addPass(new OutputPass());
 const sizeOut=()=>{const v=new THREE.Vector2();renderer.getDrawingBufferSize(v);outline.uniforms.res.value.copy(v)};sizeOut();
-let IDX=[],cur=null,group=null,yaw=0;const pitch=-.12,hot=[];
+let IDX=[],cur=null,group=null,yaw=0;const pitch=-.2,hot=[];
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),tip=document.getElementById('tip');
 // room coordinates (voxels, as exported) -> scene coordinates (the model is drawn mirrored, like in the town)
 const toScene=(D,x,y,z)=>new THREE.Vector3(-(x-D.X/2)*S,y*S,(z-D.Z/2)*S);
