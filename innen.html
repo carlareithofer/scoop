@@ -79,10 +79,35 @@ let IDX=[],cur=null,group=null,yaw=0;const pitch=-.12,hot=[];
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),tip=document.getElementById('tip');
 // room coordinates (voxels, as exported) -> scene coordinates (the model is drawn mirrored, like in the town)
 const toScene=(D,x,y,z)=>new THREE.Vector3(-(x-D.X/2)*S,y*S,(z-D.Z/2)*S);
+// ---------- picture surfaces: chalkboards with a little pixel font, and the town seen through the windows ----------
+const G3={A:'010101111101101',B:'110101110101110',C:'011100100100011',D:'110101101101110',E:'111100110100111',F:'111100110100100',G:'011100101101011',H:'101101111101101',I:'111010010010111',J:'001001001101010',K:'101101110101101',L:'100100100100111',M:'101111111101101',N:'110101101101101',O:'010101101101010',P:'110101110100100',Q:'010101101110011',R:'110101110101101',S:'011100010001110',T:'111010010010010',U:'101101101101111',V:'101101101101010',W:'101101111111101',X:'101101010101101',Y:'101101010010010',Z:'111001010100111',
+  '0':'111101101101111','1':'010110010010111','2':'110001010100111','3':'110001010001110','4':'101101111001001','5':'111100110001110','6':'011100111101111','7':'111001010010010','8':'111101111101111','9':'111101111001110',
+  '.':'000000000000010',',':'000000000010100','!':'010010010000010','&':'010101010101011','-':'000000111000000','(':'001010010010001',')':'100010010010100','_':'000000000000111','>':'100010001010100','<':'001010100010001','♥':'000101111111010',' ':'000000000000000'};
+function rnd(seed){let x=seed*9301+49297;return()=>((x=(x*9301+49297)%233280)/233280)}
+function chalk(lines,w,h){const P=10,c=document.createElement('canvas');c.width=w*P;c.height=h*P;const g=c.getContext('2d'),r=rnd(w*7+h);
+  g.fillStyle='#2c312d';g.fillRect(0,0,c.width,c.height);for(let i=0;i<c.width*c.height/30;i++){g.fillStyle=`rgba(230,225,210,${r()*.06})`;g.fillRect(r()*c.width|0,r()*c.height|0,2,2)}
+  const L=lines.map(t=>t.toUpperCase().replace('<3','♥').replace('Ä','AE').replace('Ö','OE').replace('Ü','UE').replace('ß','SS'));const maxc=Math.max(...L.map(t=>t.length));
+  const sc=Math.max(1,Math.min(Math.floor((c.width-14)/(maxc*4)),Math.floor((c.height-14)/(L.length*6))));let y=Math.round((c.height-L.length*6*sc)/2);
+  L.forEach((t,li)=>{const big=li===0&&L.length>4;const s2=big?sc:sc,x0=Math.round((c.width-t.length*4*s2)/2);g.fillStyle=li===0?'#f2c879':'#efe7d4';
+    [...t].forEach((ch,i)=>{const gl=G3[ch]||G3[' '];for(let k=0;k<15;k++)if(gl[k]==='1'){g.globalAlpha=.78+r()*.22;g.fillRect(x0+(i*4+k%3)*s2,y+Math.floor(k/3)*s2,s2,s2)}});g.globalAlpha=1;y+=6*sc});
+  g.strokeStyle='rgba(240,230,210,.25)';g.lineWidth=2;g.beginPath();g.moveTo(14,c.height-12);g.lineTo(c.width*(.3+r()*.3),c.height-14);g.stroke();return c}
+function townView(w,h,seed){const P=4,c=document.createElement('canvas');c.width=w*P;c.height=h*P;const g=c.getContext('2d'),r=rnd(seed),W=c.width,H=c.height;
+  for(let y=0;y<H;y++){const t=y/H;g.fillStyle=`rgb(${126+t*90|0},${180+t*50|0},${230-t*10|0})`;g.fillRect(0,y,W,1)}
+  for(let k=0;k<4;k++){const cx=r()*W,cy=r()*H*.35,n=6+r()*8;g.fillStyle='#fbfaf4';for(let i=0;i<n;i++)g.fillRect(cx+(r()-.5)*28|0,cy+(r()-.5)*8|0,10+r()*12|0,4+r()*4|0)}
+  let x=-r()*10;const base=H*.58;g.fillStyle='#7f9a67';g.fillRect(0,base-H*.12,W,H);
+  while(x<W){const bw=14+r()*16|0,bh=H*.22+r()*H*.2|0,top=base-bh+H*.25,walls=['#efe3c8','#f0d3b0','#e8c7a2','#f5ecdc','#d9b48c'],roofs=['#a4553e','#8a4a3a','#b8693f','#6f5246'];
+    g.fillStyle=walls[r()*walls.length|0];g.fillRect(x,top,bw,H);g.fillStyle='#6b4630';for(let yy=top;yy<H;yy+=8)g.fillRect(x,yy,bw,1);g.fillRect(x,top,1,H);g.fillRect(x+bw-1,top,1,H);
+    const rh=bw*.6|0;g.fillStyle=roofs[r()*roofs.length|0];for(let i=0;i<rh;i++)g.fillRect(x-1+i*.7|0,top-i,bw+2-(i*1.4|0),1);
+    g.fillStyle='#4d6f8e';for(let yy=top+4;yy<H-4;yy+=9)for(let xx=x+3;xx<x+bw-4;xx+=6)g.fillRect(xx,yy,3,4);x+=bw+1}
+  for(let i=0;i<9;i++){const tx=r()*W,ty=H*.8+r()*H*.15,tr=6+r()*7;g.fillStyle=i%2?'#5f7f45':'#6e8f4c';for(let a=0;a<30;a++)g.fillRect(tx+(r()-.5)*tr*2|0,ty+(r()-.5)*tr*1.4|0,3,3)}
+  return c}
+function decalMesh(D,dc){const cv=dc.kind==='board'?chalk(dc.lines||[],dc.w,dc.h):townView(dc.w,dc.h,dc.seed||1);const tx=new THREE.CanvasTexture(cv);tx.magFilter=THREE.NearestFilter;tx.minFilter=THREE.LinearFilter;tx.colorSpace=THREE.SRGBColorSpace;
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(dc.w*S,dc.h*S),new THREE.MeshBasicMaterial({map:tx,color:dc.kind==='board'?0xdddddd:0xffffff}));const c=toScene(D,...dc.c);m.position.copy(c);m.lookAt(c.clone().add(new THREE.Vector3(-dc.n[0],0,dc.n[1])));return m}
 async function show(slug,fromSlug){const f=document.getElementById('fade');f.style.opacity=1;await new Promise(r=>setTimeout(r,230));
   const b=IDX.find(b=>b.rooms.some(r=>r.slug===slug)),R=b.rooms.find(r=>r.slug===slug);if(group){scene.remove(group);group.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
   const d=await load(slug),G=mesh(d,null,null,false);group=new THREE.Group();const n=new THREE.Mesh(G.n,matN),e=new THREE.Mesh(G.e,matE);n.scale.x=e.scale.x=-1;group.add(n,e);
   for(const L of(d.D.lamps||[]).slice(0,8)){const l=new THREE.PointLight(0xffb870,5,14,1.5);l.position.copy(toScene(d.D,L[0]+.5,L[1],L[2]+.5));group.add(l)}
+  for(const dc of R.decals||[])group.add(decalMesh(d.D,dc));
   hot.length=0;for(const door of R.doors){const[a,b2,c,x1,y1,z1]=door.box,p0=toScene(d.D,a,b2,c),p1=toScene(d.D,x1,y1,z1),bx=new THREE.Mesh(new THREE.BoxGeometry(Math.abs(p1.x-p0.x),Math.abs(p1.y-p0.y),Math.abs(p1.z-p0.z)),new THREE.MeshBasicMaterial({visible:false}));
     bx.position.copy(p0).add(p1).multiplyScalar(.5);bx.userData=door;group.add(bx);hot.push(bx)}
   scene.add(group);
