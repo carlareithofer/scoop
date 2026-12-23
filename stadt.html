@@ -75,7 +75,7 @@ const renderer=new THREE.WebGLRenderer({antialias:Q!=='niedrig',powerPreference:
 renderer.shadowMap.enabled=Q!=='niedrig';renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.AgXToneMapping;renderer.toneMappingExposure=1.18;document.body.prepend(renderer.domElement);
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.3,9000),controls=new OrbitControls(camera,renderer.domElement);
 controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.495;controls.minDistance=4;controls.maxDistance=2200;controls.screenSpacePanning=false;controls.zoomSpeed=4;controls.zoomToCursor=true;
-function dolly(f){if(walk){CAM.d=THREE.MathUtils.clamp(CAM.d*f,1.5,30);return}const off=camera.position.clone().sub(controls.target);const d=THREE.MathUtils.clamp(off.length()*f,controls.minDistance,controls.maxDistance);camera.position.copy(controls.target).add(off.setLength(d));controls.update()}
+function dolly(f){if(walk){if(VIEW===1){lens(THREE.MathUtils.clamp(camera.fov*(f<1?.88:1.14),20,90));return}CAM.d=THREE.MathUtils.clamp(CAM.d*f,1.5,30);return}const off=camera.position.clone().sub(controls.target);const d=THREE.MathUtils.clamp(off.length()*f,controls.minDistance,controls.maxDistance);camera.position.copy(controls.target).add(off.setLength(d));controls.update()}
 let gs=1;renderer.domElement.addEventListener('gesturestart',e=>{e.preventDefault();gs=e.scale});renderer.domElement.addEventListener('gesturechange',e=>{e.preventDefault();dolly(gs/e.scale);gs=e.scale});
 const matN=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0}),matE=new THREE.MeshBasicMaterial({vertexColors:true});
 // shadows: buildings, terrain and street objects never move, so their shadow is drawn once ("baked") into its own
@@ -265,6 +265,13 @@ async function build(){
 const keys=new Set(),STEP=2.2,JUMPH=4.8,GRAV=170,BODY=14,RING=[[1.6,0],[-1.6,0],[0,1.6],[0,-1.6],[1.1,1.1],[-1.1,1.1],[1.1,-1.1],[-1.1,-1.1]];
 const P={x:0,y:0,z:0,ry:0,vy:0,air:false,yaw:0,ph:0,moving:false};let me=null,walk=false,WALK=null,HOME=null;
 const CAM={th:0,ph:1.15,d:7.6};
+// two ways to see the town: 1 = through your own eyes, 3 = from behind (the wheel zooms in the first, moves the camera in the second)
+const HINT='WASD: gehen · Shift: rennen · Leertaste: springen · Maus: umschauen (Klick: Maus fangen) · 1: Ich-Perspektive · 3: von hinten · Q: Maus frei · R: zur Redaktion';
+let VIEW=3;try{if(localStorage.getItem('wsView')==='1')VIEW=1}catch(e){}
+const FOV3=camera.fov,FOV1=72;
+function lens(f){camera.fov=f;camera.updateProjectionMatrix()}
+function setView(v,keep){if(v===VIEW&&keep!==true)return;VIEW=v;try{localStorage.setItem('wsView',v)}catch(e){}camera.near=v===1?.15:.3;lens(v===1?FOV1:FOV3);if(me)me.o.visible=!(v===1&&walk);
+  if(walk){fly=null;CAM.ph=v===1?1.6:1.15;CAM.d=7.6;camFollow()}}
 function cellOf(x,z){const{nx,nz,cell,x0,z0}=NEAR;const i=Math.floor((x-x0)/cell),k=Math.floor((z-z0)/cell);return(i<0||k<0||i>=nx||k>=nz)?-1:k*nx+i}
 function ground(x,z){const c=cellOf(x,z);if(c<0)return null;const h=NEAR.h[c];if(NEAR.m[c]===7&&h<=-6)return null;return h}
 function walkOK(x,z){if(!WALK)return true;const i=Math.floor(x-WALK.x0),k=Math.floor(z-WALK.z0);if(i<0||k<0||i>=WALK.w||k>=WALK.d)return false;const n=k*WALK.w+i;return(WALK.bits[n>>3]&(128>>(n&7)))!==0}
@@ -291,16 +298,18 @@ function walkTick(dt){if(!me)return;let fx=0,fz=0;
   P.ry=P.air?P.y:P.ry+(P.y-P.ry)*Math.min(1,dt*16);me.o.position.set(P.x*S,P.ry*S,P.z*S);me.o.rotation.y=P.yaw;animate(me,P.moving?P.ph:clock.elapsedTime,true,P.moving&&!P.air)}
 const head=()=>new THREE.Vector3(P.x*S,(P.ry+12)*S,P.z*S);
 function camPos(h){return new THREE.Vector3(h.x+CAM.d*Math.sin(CAM.ph)*Math.sin(CAM.th),h.y+CAM.d*Math.cos(CAM.ph),h.z+CAM.d*Math.sin(CAM.ph)*Math.cos(CAM.th))}
-function camFollow(){if(!walk||fly)return;const h=head();controls.target.copy(h);camera.position.copy(camPos(h));camera.lookAt(h)}
+function camFollow(){if(!walk||fly)return;
+  if(VIEW===1){P.yaw=CAM.th;const e=new THREE.Vector3(P.x*S,(P.ry+12.4)*S,P.z*S),q=Math.sin(CAM.ph);camera.position.copy(e);controls.target.set(e.x-q*Math.sin(CAM.th),e.y-Math.cos(CAM.ph),e.z-q*Math.cos(CAM.th));camera.lookAt(controls.target);return}
+  const h=head();controls.target.copy(h);camera.position.copy(camPos(h));camera.lookAt(h)}
 // keep the camera out of walls and above the ground (looking up brings it close to the ground behind you)
-function camCollide(){if(!walk||fly)return;const t=controls.target,v=camera.position.clone().sub(t),L=v.length();let ok=1;
+function camCollide(){if(!walk||fly||VIEW===1)return;const t=controls.target,v=camera.position.clone().sub(t),L=v.length();let ok=1;
   for(let i=1;i<=24;i++){const f=i/24,p=t.clone().addScaledVector(v,f),x=p.x/S,y=p.y/S,z=p.z/S,g=ground(x,z);if(solid(x,y,z)||(g!==null&&y<g+1.2)){ok=Math.max(.4/L,(i-1)/24);break}}
   if(ok<1)camera.position.copy(t).addScaledVector(v,ok);camera.lookAt(t)}
 function setWalk(on){walk=on;
-  document.getElementById('hint').textContent=on?'WASD: gehen · Shift: rennen · Leertaste: springen · Maus: umschauen (Klick: Maus fangen) · Q: Maus frei · R: zur Redaktion':'Ziehen: drehen · Scrollen: zoomen · Rechtsklick: verschieben';
+  document.getElementById('hint').textContent=on?HINT:'Ziehen: drehen · Scrollen: zoomen · Rechtsklick: verschieben';
   controls.enabled=!on;if(!on&&document.pointerLockElement)document.exitPointerLock();
   if(on){const h=head(),back=new THREE.Vector3(Math.sin(P.yaw),0,Math.cos(P.yaw));
-    CAM.th=P.yaw;CAM.ph=1.15;CAM.d=7.6;fly={p0:camera.position.clone(),t0:controls.target.clone(),p:camPos(h),t:h,s:performance.now()}}}
+    CAM.th=P.yaw;CAM.ph=1.15;CAM.d=7.6;if(VIEW===1){setView(1,true);return}fly={p0:camera.position.clone(),t0:controls.target.clone(),p:camPos(h),t:h,s:performance.now()}}}
 // you start in front of your newspaper, the Würfelblatt (Redaktion), looking out onto the street
 async function spawn(){me=actor(await load('p_reporterin'));scene.add(me.o);
   const R=C.buildings.find(b=>b[0]==='redaktion')||C.buildings[0],dim=colliders.find(c=>Math.abs(c.x-R[1])<.01&&Math.abs(c.z-R[3])<.01)||{Z:60},rot=R[4],fx=-Math.sin(rot),fz=-Math.cos(rot);
@@ -312,15 +321,15 @@ async function spawn(){me=actor(await load('p_reporterin'));scene.add(me.o);
   if(best){P.x=best.x;P.z=best.z;P.y=P.ry=best.t;P.yaw=best.yaw;HOME={x:P.x,z:P.z,y:P.y,yaw:P.yaw};walkTick(0)}}
 addEventListener('keydown',e=>{if(e.target.tagName==='SELECT'||e.metaKey||e.ctrlKey)return;const k=e.key.toLowerCase();
   if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(k)){if(!walk&&k!=='shift'&&me&&!loading)setWalk(true);keys.add(k);if(k.startsWith('arrow'))e.preventDefault()}
-  if(k===' '&&me&&!loading){e.preventDefault();if(!walk)setWalk(true);jump()}if(k==='r'&&walk)home()});
+  if(k===' '&&me&&!loading){e.preventDefault();if(!walk)setWalk(true);jump()}if(k==='r'&&walk)home();if((k==='1'||k==='3')&&!loading)setView(+k)});
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
-let lookOn=true;function showLook(){const h=document.getElementById('hint');h.textContent=lookOn?'WASD: gehen · Shift: rennen · Leertaste: springen · Maus: umschauen (Klick: Maus fangen) · Q: Maus frei · R: zur Redaktion':'Maus frei – Q oder Klick ins Spiel: wieder umschauen';h.classList.toggle('free',!lookOn)}
+let lookOn=true;function showLook(){const h=document.getElementById('hint');h.textContent=lookOn?HINT:'Maus frei – Q oder Klick ins Spiel: wieder umschauen';h.classList.toggle('free',!lookOn)}
 {const cv=renderer.domElement;
   // Q: the mouse is free (no looking around, cursor back); Q again or a click in the game: look around again
   addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='q'||e.metaKey||e.ctrlKey||loading)return;lookOn=!lookOn;if(!lookOn&&document.pointerLockElement)document.exitPointerLock();showLook()});
-  cv.addEventListener('mousemove',e=>{if(!walk||fly||!lookOn)return;const k=.0042;CAM.th-=e.movementX*k;CAM.ph=THREE.MathUtils.clamp(CAM.ph-e.movementY*k,.3,2.6)});
+  cv.addEventListener('mousemove',e=>{if(!walk||fly||!lookOn)return;const k=.0042*(VIEW===1?camera.fov/FOV1:1);CAM.th-=e.movementX*k;CAM.ph=THREE.MathUtils.clamp(CAM.ph-e.movementY*k,.3,VIEW===1?2.85:2.6)});
   cv.addEventListener('click',()=>{if(!lookOn){lookOn=true;showLook()}if(walk&&document.pointerLockElement!==cv){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}});
-  cv.addEventListener('wheel',e=>{if(!walk)return;e.preventDefault();CAM.d=THREE.MathUtils.clamp(CAM.d*Math.exp(e.deltaY*(e.ctrlKey?.01:.0015)),1.5,30)},{passive:false})}addEventListener('blur',()=>keys.clear());
+  cv.addEventListener('wheel',e=>{if(!walk)return;e.preventDefault();if(VIEW===1){lens(THREE.MathUtils.clamp(camera.fov*Math.exp(e.deltaY*(e.ctrlKey?.01:.0012)),20,90));return}CAM.d=THREE.MathUtils.clamp(CAM.d*Math.exp(e.deltaY*(e.ctrlKey?.01:.0015)),1.5,30)},{passive:false})}addEventListener('blur',()=>keys.clear());
 
 // ------------------------------------------------------------------ map: small in the corner, big on M
 let MAP=null;const mm=document.getElementById('mm'),mx=mm.getContext('2d'),big=document.getElementById('big'),bm=document.getElementById('bm');
@@ -368,7 +377,7 @@ let tPrev=0,frameN=0;function frame(){requestAnimationFrame(frame);if(loading)re
   if(fly){const k=Math.min(1,(performance.now()-fly.s)/1600),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;camera.position.lerpVectors(fly.p0,fly.p,e);controls.target.lerpVectors(fly.t0,fly.t,e);if(k>=1)fly=null}
   for(const W of walkers){const moving=on&&W.def.speed>0;if(on)place(W,t);animate(W.A,t+W.def.t0,on,moving||W.def.kind==='flutter')}
   walkTick(dt);if((frameN=(frameN+1)%3)===0)drawMini();camFollow();if(!walk||fly)controls.update();camCollide();sky.position.copy(camera.position);updateStatics();if(Q==='niedrig')renderer.render(scene,camera);else{outline.uniforms.tDepth.value=composer.readBuffer.depthTexture;composer.render()}}
-window.ws={cam:()=>({...CAM}),sim:(sec,ks,jumpEvery)=>{keys.clear();ks.forEach(k=>keys.add(k));const out=[];let t=0,nj=jumpEvery||1e9;for(let i=0;i<sec*60;i++){t+=1/60;if(t>=nj){jump();nj+=jumpEvery}walkTick(1/60);camFollow();if(i%30===0)out.push([+P.x.toFixed(1),+P.z.toFixed(1),+P.y.toFixed(1),P.air])}keys.clear();return out},tp:(x,z,yaw)=>{P.x=x;P.z=z;let f=-1e9;for(let t=(ground(x,z)??0)+4;t<(ground(x,z)??0)+60&&f<-1e8;t+=2)f=floorAt(x,z,t);P.y=P.ry=f;P.air=false;P.vy=0;if(yaw!==undefined)P.yaw=yaw;ws.walk(true);return{...P,ok:walkOK(x,z)}},walk:on=>{setWalk(on);fly=null;CAM.th=P.yaw;CAM.ph=1.15;CAM.d=7.6;camFollow()},me:()=>({...P}),key:(k,on)=>on?keys.add(k):keys.delete(k),go:k=>go(C.views[k],true),mode:setMode,still:()=>{animBox.checked=false},
+window.ws={cam:()=>({...CAM}),sim:(sec,ks,jumpEvery)=>{keys.clear();ks.forEach(k=>keys.add(k));const out=[];let t=0,nj=jumpEvery||1e9;for(let i=0;i<sec*60;i++){t+=1/60;if(t>=nj){jump();nj+=jumpEvery}walkTick(1/60);camFollow();if(i%30===0)out.push([+P.x.toFixed(1),+P.z.toFixed(1),+P.y.toFixed(1),P.air])}keys.clear();return out},tp:(x,z,yaw)=>{P.x=x;P.z=z;let f=-1e9;for(let t=(ground(x,z)??0)+4;t<(ground(x,z)??0)+60&&f<-1e8;t+=2)f=floorAt(x,z,t);P.y=P.ry=f;P.air=false;P.vy=0;if(yaw!==undefined)P.yaw=yaw;ws.walk(true);return{...P,ok:walkOK(x,z)}},walk:on=>{setWalk(on);fly=null;CAM.th=P.yaw;CAM.ph=VIEW===1?1.6:1.15;CAM.d=7.6;camFollow()},view:v=>setView(v),me:()=>({...P}),key:(k,on)=>on?keys.add(k):keys.delete(k),go:k=>go(C.views[k],true),mode:setMode,still:()=>{animBox.checked=false},
   stats:()=>{controls.update();updateStatics(true);renderer.info.autoReset=false;renderer.info.reset();if(Q==='niedrig')renderer.render(scene,camera);else{outline.uniforms.tDepth.value=composer.readBuffer.depthTexture;composer.render()};const r=renderer.info.render,o={calls:r.calls,tris:r.triangles,geos:renderer.info.memory.geometries};renderer.shadowMap.enabled=false;renderer.info.reset();renderer.render(scene,camera);o.mainOnly=[renderer.info.render.calls,renderer.info.render.triangles];renderer.shadowMap.enabled=Q!=='niedrig';let n=0,inst=0;scene.traverse(x=>{if(x.isMesh){n++;if(x.isInstancedMesh)inst+=x.count}});o.meshes=n;o.instances=inst;const br={};for(const g of statics){let t=0;for(const lv of g.L)for(const im of lv.ims)t+=im.count*(im.geometry.index?im.geometry.index.count:0)/3;br[g.name]=Math.round(t/1000)}for(const x of lodObjs){const lv=x.levels.find(l=>l.object.visible);if(!lv)continue;let t=0;lv.object.traverse(m=>{if(m.isMesh&&m.geometry.index)t+=m.geometry.index.count/3});const k=x.userData.name||'lod';br[k]=(br[k]||0)+Math.round(t/1000)}o.top=Object.entries(br).sort((a,b)=>b[1]-a[1]).slice(0,12);let tt=0;scene.traverse(x=>{if(x.isMesh&&!x.isInstancedMesh&&x.geometry.index&&!(x.parent&&x.parent.parent&&x.parent.parent.isLOD))tt+=x.geometry.index.count/3});o.plainK=Math.round(tt/1000);renderer.info.autoReset=true;return o}};
 try{mode=localStorage.getItem('wsCityMode')||'abend'}catch(e){}
 build().then(()=>{makeMap();
