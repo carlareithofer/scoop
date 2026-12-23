@@ -924,50 +924,50 @@
  },
  {
   "key": "wohnung",
-  "name": "Deine Wohnung",
+  "name": "Dein Zuhause",
   "rooms": [
    {
     "slug": "int_wohnung_1",
     "title": "Wohnzimmer mit Küche",
     "cam": [
-     54,
+     50,
      19,
-     41
+     39
     ],
     "look": [
-     66,
-     89
+     46,
+     76
     ],
     "decals": [
      {
       "kind": "view",
       "c": [
-       4.03,
-       22.0,
-       44.0
+       64.0,
+       21.5,
+       75.97
       ],
-      "w": 28,
-      "h": 22,
-      "n": [
-       1,
-       0
-      ],
-      "seed": 478
-     },
-     {
-      "kind": "view",
-      "c": [
-       67.5,
-       20.5,
-       90.97
-      ],
-      "w": 13,
-      "h": 13,
+      "w": 22,
+      "h": 19,
       "n": [
        0,
        -1
       ],
-      "seed": 216
+      "seed": 34
+     },
+     {
+      "kind": "view",
+      "c": [
+       0.03,
+       21.0,
+       43.0
+      ],
+      "w": 20,
+      "h": 18,
+      "n": [
+       1,
+       0
+      ],
+      "seed": 247
      }
     ],
     "doors": [
@@ -975,22 +975,22 @@
       "box": [
        14,
        2,
-       5,
+       2,
        30,
        24,
-       10
+       7
       ],
       "to": "street",
-      "label": "Zum Treppenhaus"
+      "label": "Zur Straße"
      },
      {
       "box": [
-       119,
+       95,
        2,
-       13,
-       124,
+       14,
+       100,
        24,
-       29
+       30
       ],
       "to": "int_wohnung_2",
       "label": "Schlafzimmer"
@@ -1001,40 +1001,55 @@
     "slug": "int_wohnung_2",
     "title": "Schlafzimmer",
     "cam": [
-     55,
+     42,
      19,
-     29
+     15
     ],
     "look": [
-     55,
-     86
+     42,
+     68
     ],
     "decals": [
      {
       "kind": "view",
       "c": [
-       5.03,
-       21.0,
-       29.0
+       68.0,
+       21.5,
+       67.97
       ],
-      "w": 24,
-      "h": 20,
+      "w": 18,
+      "h": 17,
       "n": [
-       1,
+       0,
+       -1
+      ],
+      "seed": 303
+     },
+     {
+      "kind": "view",
+      "c": [
+       83.97,
+       20.5,
+       33.0
+      ],
+      "w": 20,
+      "h": 17,
+      "n": [
+       -1,
        0
       ],
-      "seed": 474
+      "seed": 230
      }
     ],
     "doors": [
      {
       "box": [
-       73,
+       0,
        2,
-       4,
-       89,
+       12,
+       5,
        24,
-       9
+       28
       ],
       "to": "int_wohnung_1",
       "label": "Zurück ins Wohnzimmer"
