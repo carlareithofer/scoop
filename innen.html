@@ -78,7 +78,7 @@ const outline=new ShaderPass({uniforms:{tDiffuse:{value:null},tDepth:{value:null
     float e=step(.06*m+.04,z-m);gl_FragColor=vec4(mix(c.rgb,c.rgb*vec3(.32,.24,.26),e*.8),c.a);}`});
 composer.addPass(outline);composer.addPass(new OutputPass());
 const sizeOut=()=>{const v=new THREE.Vector2();renderer.getDrawingBufferSize(v);outline.uniforms.res.value.copy(v)};sizeOut();
-let IDX=[],cur=null,group=null,yaw=0;const pitch=-.2,hot=[];
+let IDX=[],cur=null,group=null,yaw=0;let pitch=-.2;const hot=[];
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),tip=document.getElementById('tip');
 // room coordinates (voxels, as exported) -> scene coordinates (the model is drawn mirrored, like in the town)
 const toScene=(D,x,y,z)=>new THREE.Vector3(-(x-D.X/2)*S,y*S,(z-D.Z/2)*S);
@@ -87,12 +87,14 @@ const G3={'Ü':'101000101101111','Ö':'101000111101111','Ä':'101000111111101',A
   '0':'111101101101111','1':'010110010010111','2':'110001010100111','3':'110001010001110','4':'101101111001001','5':'111100110001110','6':'011100111101111','7':'111001010010010','8':'111101111101111','9':'111101111001110',
   '.':'000000000000010',',':'000000000010100','!':'010010010000010','&':'010101010101011','-':'000000111000000','(':'001010010010001',')':'100010010010100','_':'000000000000111','>':'100010001010100','<':'001010100010001','♥':'000101111111010',' ':'000000000000000'};
 function rnd(seed){let x=seed*9301+49297;return()=>((x=(x*9301+49297)%233280)/233280)}
+// M and W are five pixels wide, N four
+const G5={N:'10011101101110011001',M:'1000111011101011000110001',W:'1000110001101011101110001'},cw=ch=>G5[ch]?G5[ch].length/5+1:4,tw=t=>[...t].reduce((n,ch)=>n+cw(ch),0);
+function glyphs(g,t,x,y,q,al){for(const ch of t){const gl=G5[ch]||G3[ch]||G3[' '],n=cw(ch)-1;for(let k=0;k<n*5;k++)if(gl[k]==='1'){g.globalAlpha=al();g.fillRect(x+k%n*q,y+Math.floor(k/n)*q,q,q)}x+=cw(ch)*q}g.globalAlpha=1}
 function chalk(lines,w,h){const P=10,c=document.createElement('canvas');c.width=w*P;c.height=h*P;const g=c.getContext('2d'),r=rnd(w*7+h);
   g.fillStyle='#2c312d';g.fillRect(0,0,c.width,c.height);for(let i=0;i<c.width*c.height/30;i++){g.fillStyle=`rgba(230,225,210,${r()*.06})`;g.fillRect(r()*c.width|0,r()*c.height|0,2,2)}
-  const L=lines.map(t=>t.toUpperCase().replace('<3','♥').replace('Ä','AE').replace('Ö','OE').replace('Ü','UE').replace('ß','SS'));const maxc=Math.max(...L.map(t=>t.length));
-  const sc=Math.max(1,Math.min(Math.floor((c.width-14)/(maxc*4)),Math.floor((c.height-14)/(L.length*6))));let y=Math.round((c.height-L.length*6*sc)/2);
-  L.forEach((t,li)=>{const big=li===0&&L.length>4;const s2=big?sc:sc,x0=Math.round((c.width-t.length*4*s2)/2);g.fillStyle=li===0?'#f2c879':'#efe7d4';
-    [...t].forEach((ch,i)=>{const gl=G3[ch]||G3[' '];for(let k=0;k<15;k++)if(gl[k]==='1'){g.globalAlpha=.78+r()*.22;g.fillRect(x0+(i*4+k%3)*s2,y+Math.floor(k/3)*s2,s2,s2)}});g.globalAlpha=1;y+=6*sc});
+  const L=lines.map(t=>t.toUpperCase().replace('<3','♥').replace('Ä','AE').replace('Ö','OE').replace('Ü','UE').replace('ß','SS'));const maxc=Math.max(...L.map(tw));
+  const sc=Math.max(1,Math.min(Math.floor((c.width-14)/maxc),Math.floor((c.height-14)/(L.length*6))));let y=Math.round((c.height-L.length*6*sc)/2);
+  L.forEach((t,li)=>{const big=li===0&&L.length>4;const s2=big?sc:sc,x0=Math.round((c.width-tw(t)*s2)/2);g.fillStyle=li===0?'#f2c879':'#efe7d4';glyphs(g,t,x0,y,s2,()=>.78+r()*.22);y+=6*sc});
   g.strokeStyle='rgba(240,230,210,.25)';g.lineWidth=2;g.beginPath();g.moveTo(14,c.height-12);g.lineTo(c.width*(.3+r()*.3),c.height-14);g.stroke();return c}
 function townView(w,h,seed){const P=4,c=document.createElement('canvas');c.width=w*P;c.height=h*P;const g=c.getContext('2d'),r=rnd(seed),W=c.width,H=c.height;
   for(let y=0;y<H;y++){const t=y/H;g.fillStyle=`rgb(${126+t*90|0},${180+t*50|0},${230-t*10|0})`;g.fillRect(0,y,W,1)}
@@ -104,9 +106,9 @@ function townView(w,h,seed){const P=4,c=document.createElement('canvas');c.width
     g.fillStyle='#4d6f8e';for(let yy=top+4;yy<H-4;yy+=9)for(let xx=x+3;xx<x+bw-4;xx+=6)g.fillRect(xx,yy,3,4);x+=bw+1}
   for(let i=0;i<9;i++){const tx=r()*W,ty=H*.8+r()*H*.15,tr=6+r()*7;g.fillStyle=i%2?'#5f7f45':'#6e8f4c';for(let a=0;a<30;a++)g.fillRect(tx+(r()-.5)*tr*2|0,ty+(r()-.5)*tr*1.4|0,3,3)}
   return c}
-function stamp(lines,w,h,ink='#6b4a2e'){const P=10,c=document.createElement('canvas');c.width=w*P;c.height=h*P;const g=c.getContext('2d'),r=rnd(w*3+h);const L=lines.map(t=>t.toUpperCase());const maxc=Math.max(...L.map(t=>t.length));
-  const sc=Math.max(1,Math.min(Math.floor((c.width-8)/(maxc*4)),Math.floor((c.height-8)/(L.length*6))));let y=Math.round((c.height-L.length*6*sc)/2);
-  L.forEach((t,li)=>{const s2=li?Math.max(1,sc>>1):sc,x0=Math.round((c.width-t.length*4*s2)/2);g.fillStyle=ink;[...t].forEach((ch,i)=>{const gl=G3[ch]||G3[' '];for(let k=0;k<15;k++)if(gl[k]==='1'){g.globalAlpha=.7+r()*.3;g.fillRect(x0+(i*4+k%3)*s2,y+Math.floor(k/3)*s2,s2,s2)}});g.globalAlpha=1;y+=6*s2+2});return c}
+function stamp(lines,w,h,ink='#6b4a2e'){const P=10,c=document.createElement('canvas');c.width=w*P;c.height=h*P;const g=c.getContext('2d'),r=rnd(w*3+h);const L=lines.map(t=>t.toUpperCase());const maxc=Math.max(...L.map(tw));
+  const sc=Math.max(1,Math.min(Math.floor((c.width-8)/maxc),Math.floor((c.height-8)/(L.length*6))));let y=Math.round((c.height-L.length*6*sc)/2);
+  L.forEach((t,li)=>{const s2=li?Math.max(1,sc>>1):sc,x0=Math.round((c.width-tw(t)*s2)/2);g.fillStyle=ink;glyphs(g,t,x0,y,s2,()=>.7+r()*.3);y+=6*s2+2});return c}
 function decalMesh(D,dc){const cv=dc.kind==='board'?chalk(dc.lines||[],dc.w,dc.h):dc.kind==='sack'?stamp(dc.lines||[],dc.w,dc.h,dc.ink):townView(dc.w,dc.h,dc.seed||1);const tx=new THREE.CanvasTexture(cv);tx.magFilter=THREE.NearestFilter;tx.minFilter=THREE.LinearFilter;tx.colorSpace=THREE.SRGBColorSpace;
   const m=new THREE.Mesh(new THREE.PlaneGeometry(dc.w*S,dc.h*S),new THREE.MeshBasicMaterial({map:tx,color:dc.kind==='board'?0xdddddd:0xffffff,transparent:dc.kind==='sack',depthWrite:dc.kind!=='sack'}));const c=toScene(D,...dc.c);m.position.copy(c);m.lookAt(c.clone().add(new THREE.Vector3(-dc.n[0],0,dc.n[1])));return m}
 async function show(slug,fromSlug){const f=document.getElementById('fade');f.style.opacity=1;await new Promise(r=>setTimeout(r,230));
@@ -119,7 +121,7 @@ async function show(slug,fromSlug){const f=document.getElementById('fade');f.sty
   scene.add(group);
   // stand on the room's freest spot and look the way with the longest view (both worked out with the room)
   camera.position.copy(toScene(d.D,R.cam[0]+.5,R.cam[1],R.cam[2]+.5));
-  const lk=toScene(d.D,R.look[0],15,R.look[1]);yaw=Math.atan2(-(lk.x-camera.position.x),-(lk.z-camera.position.z));
+  pitch=R.tall?.05:-.2;const lk=toScene(d.D,R.look[0],15,R.look[1]);yaw=Math.atan2(-(lk.x-camera.position.x),-(lk.z-camera.position.z));
   cur={b,R,slug};document.getElementById('room').innerHTML=R.title+'<small>'+b.name+'</small>';
   document.querySelectorAll('#list button').forEach(x=>x.classList.toggle('on',x.dataset.slug===slug));try{location.hash=slug}catch(e){}
   f.style.opacity=0}
