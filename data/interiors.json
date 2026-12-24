@@ -2128,5 +2128,590 @@
     ]
    }
   ]
+ },
+ {
+  "key": "brauhaus",
+  "name": "Brauhaus zum Würfel",
+  "rooms": [
+   {
+    "slug": "int_brauhaus_1",
+    "title": "Gaststube",
+    "cam": [
+     94,
+     19,
+     28
+    ],
+    "look": [
+     102,
+     156
+    ],
+    "decals": [
+     {
+      "kind": "sack",
+      "c": [
+       191.0,
+       26.5,
+       142.97
+      ],
+      "w": 18,
+      "h": 9,
+      "n": [
+       0,
+       -1
+      ],
+      "lines": [
+       "QUIZ"
+      ],
+      "ink": "#f3ead6"
+     },
+     {
+      "kind": "sack",
+      "c": [
+       116.0,
+       16.0,
+       72.97
+      ],
+      "w": 20,
+      "h": 4,
+      "n": [
+       0,
+       -1
+      ],
+      "lines": [
+       "STAMMTISCH"
+      ],
+      "ink": "#3a1f14"
+     }
+    ],
+    "doors": [
+     {
+      "box": [
+       203,
+       2,
+       92,
+       208,
+       31,
+       116
+      ],
+      "to": "street",
+      "label": "Zur Straße"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "key": "sparkasse",
+  "name": "Sparkasse",
+  "rooms": [
+   {
+    "slug": "int_sparkasse_1",
+    "title": "Schalterhalle",
+    "cam": [
+     96,
+     19,
+     28
+    ],
+    "look": [
+     94,
+     130
+    ],
+    "decals": [
+     {
+      "kind": "sack",
+      "c": [
+       122.0,
+       56.0,
+       123.97
+      ],
+      "w": 52,
+      "h": 8,
+      "n": [
+       0,
+       -1
+      ],
+      "lines": [
+       "SPARKASSE"
+      ],
+      "ink": "#3a1f14"
+     },
+     {
+      "kind": "view",
+      "c": [
+       49.0,
+       33.0,
+       4.03
+      ],
+      "w": 24,
+      "h": 36,
+      "n": [
+       0,
+       1
+      ],
+      "seed": 750
+     },
+     {
+      "kind": "view",
+      "c": [
+       101.0,
+       33.0,
+       4.03
+      ],
+      "w": 24,
+      "h": 36,
+      "n": [
+       0,
+       1
+      ],
+      "seed": 88
+     },
+     {
+      "kind": "view",
+      "c": [
+       155.0,
+       33.0,
+       4.03
+      ],
+      "w": 24,
+      "h": 36,
+      "n": [
+       0,
+       1
+      ],
+      "seed": 174
+     }
+    ],
+    "doors": [
+     {
+      "box": [
+       195,
+       2,
+       42,
+       200,
+       32,
+       63
+      ],
+      "to": "street",
+      "label": "Zur Straße"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "key": "kanzlei",
+  "name": "Kanzlei Weber & Partner",
+  "rooms": [
+   {
+    "slug": "int_kanzlei_1",
+    "title": "Büro",
+    "cam": [
+     112,
+     19,
+     28
+    ],
+    "look": [
+     94,
+     120
+    ],
+    "decals": [
+     {
+      "kind": "view",
+      "c": [
+       146.0,
+       33.0,
+       119.97
+      ],
+      "w": 30,
+      "h": 34,
+      "n": [
+       0,
+       -1
+      ],
+      "seed": 700
+     },
+     {
+      "kind": "view",
+      "c": [
+       89.0,
+       32.0,
+       2.03
+      ],
+      "w": 36,
+      "h": 32,
+      "n": [
+       0,
+       1
+      ],
+      "seed": 529
+     }
+    ],
+    "doors": [
+     {
+      "box": [
+       0,
+       2,
+       70,
+       5,
+       36,
+       93
+      ],
+      "to": "street",
+      "label": "Zur Straße"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "key": "kino",
+  "name": "Kino Lichtblick",
+  "rooms": [
+   {
+    "slug": "int_kino_1",
+    "title": "Foyer",
+    "cam": [
+     104,
+     19,
+     30
+    ],
+    "look": [
+     104,
+     128
+    ],
+    "decals": [
+     {
+      "kind": "sack",
+      "c": [
+       77.0,
+       43.0,
+       100.97
+      ],
+      "w": 16,
+      "h": 6,
+      "n": [
+       0,
+       -1
+      ],
+      "lines": [
+       "KASSE"
+      ],
+      "ink": "#3a1f14"
+     },
+     {
+      "kind": "sack",
+      "c": [
+       128.0,
+       51.5,
+       119.97
+      ],
+      "w": 56,
+      "h": 7,
+      "n": [
+       0,
+       -1
+      ],
+      "lines": [
+       "LICHTBLICK"
+      ],
+      "ink": "#ffd58a"
+     },
+     {
+      "kind": "view",
+      "c": [
+       88.0,
+       33.0,
+       4.03
+      ],
+      "w": 26,
+      "h": 36,
+      "n": [
+       0,
+       1
+      ],
+      "seed": 323
+     }
+    ],
+    "doors": [
+     {
+      "box": [
+       18,
+       2,
+       123,
+       43,
+       38,
+       128
+      ],
+      "to": "int_kino_2",
+      "label": "In den Kinosaal"
+     },
+     {
+      "box": [
+       199,
+       2,
+       52,
+       204,
+       36,
+       77
+      ],
+      "to": "street",
+      "label": "Zur Straße"
+     }
+    ]
+   },
+   {
+    "slug": "int_kino_2",
+    "title": "Kinosaal",
+    "tall": 1,
+    "cam": [
+     92,
+     27,
+     54
+    ],
+    "look": [
+     92,
+     172
+    ],
+    "decals": [],
+    "doors": [
+     {
+      "box": [
+       179,
+       2,
+       140,
+       184,
+       31,
+       159
+      ],
+      "to": "int_kino_1",
+      "label": "Zurück ins Foyer"
+     },
+     {
+      "box": [
+       0,
+       2,
+       140,
+       5,
+       31,
+       159
+      ],
+      "to": "int_kino_1",
+      "label": "Zurück ins Foyer"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "key": "museum",
+  "name": "Heimatmuseum",
+  "rooms": [
+   {
+    "slug": "int_museum_1",
+    "title": "Ausstellung",
+    "cam": [
+     108,
+     19,
+     27
+    ],
+    "look": [
+     108,
+     140
+    ],
+    "decals": [
+     {
+      "kind": "sack",
+      "c": [
+       125.0,
+       56.0,
+       134.97
+      ],
+      "w": 34,
+      "h": 8,
+      "n": [
+       0,
+       -1
+      ],
+      "lines": [
+       "MUSEUM"
+      ],
+      "ink": "#3a1f14"
+     },
+     {
+      "kind": "sack",
+      "c": [
+       181.5,
+       40.0,
+       94.97
+      ],
+      "w": 21,
+      "h": 6,
+      "n": [
+       0,
+       -1
+      ],
+      "lines": [
+       "TICKETS"
+      ],
+      "ink": "#3a1f14"
+     },
+     {
+      "kind": "view",
+      "c": [
+       55.0,
+       33.0,
+       4.03
+      ],
+      "w": 24,
+      "h": 36,
+      "n": [
+       0,
+       1
+      ],
+      "seed": 103
+     },
+     {
+      "kind": "view",
+      "c": [
+       157.0,
+       33.0,
+       4.03
+      ],
+      "w": 24,
+      "h": 36,
+      "n": [
+       0,
+       1
+      ],
+      "seed": 691
+     }
+    ],
+    "doors": [
+     {
+      "box": [
+       203,
+       2,
+       42,
+       208,
+       32,
+       62
+      ],
+      "to": "street",
+      "label": "Zur Straße"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "key": "uhrturm",
+  "name": "Uhrturm",
+  "rooms": [
+   {
+    "slug": "int_uhrturm_1",
+    "title": "Uhrwerk",
+    "tall": 1,
+    "cam": [
+     97,
+     19,
+     38
+    ],
+    "look": [
+     99,
+     140
+    ],
+    "decals": [
+     {
+      "kind": "view",
+      "c": [
+       184.97,
+       44.0,
+       63.5
+      ],
+      "w": 17,
+      "h": 42,
+      "n": [
+       -1,
+       0
+      ],
+      "seed": 625
+     },
+     {
+      "kind": "view",
+      "c": [
+       184.97,
+       44.0,
+       93.5
+      ],
+      "w": 17,
+      "h": 42,
+      "n": [
+       -1,
+       0
+      ],
+      "seed": 425
+     },
+     {
+      "kind": "view",
+      "c": [
+       1.03,
+       61.0,
+       112.0
+      ],
+      "w": 14,
+      "h": 28,
+      "n": [
+       1,
+       0
+      ],
+      "seed": 304
+     },
+     {
+      "kind": "view",
+      "c": [
+       45.0,
+       46.0,
+       0.03
+      ],
+      "w": 22,
+      "h": 46,
+      "n": [
+       0,
+       1
+      ],
+      "seed": 179
+     },
+     {
+      "kind": "view",
+      "c": [
+       137.0,
+       46.0,
+       0.03
+      ],
+      "w": 22,
+      "h": 46,
+      "n": [
+       0,
+       1
+      ],
+      "seed": 105
+     }
+    ],
+    "doors": [
+     {
+      "box": [
+       5,
+       2,
+       38,
+       23,
+       60,
+       95
+      ],
+      "to": "street",
+      "label": "Nach unten: zur Straße"
+     }
+    ]
+   }
+  ]
  }
 ]
