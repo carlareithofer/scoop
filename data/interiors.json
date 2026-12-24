@@ -5,6 +5,139 @@
   "rooms": [
    {
     "slug": "int_redaktion_1",
+    "title": "Eingang",
+    "cam": [
+     75,
+     19,
+     65
+    ],
+    "look": [
+     75,
+     126
+    ],
+    "decals": [
+     {
+      "kind": "sack",
+      "c": [
+       79.0,
+       36.5,
+       119.97
+      ],
+      "w": 40,
+      "h": 7,
+      "n": [
+       0,
+       -1
+      ],
+      "lines": [
+       "WÜRFELBLATT"
+      ],
+      "ink": "#3a1f14"
+     },
+     {
+      "kind": "view",
+      "c": [
+       75.0,
+       23.5,
+       4.03
+      ],
+      "w": 24,
+      "h": 21,
+      "n": [
+       0,
+       1
+      ],
+      "seed": 152
+     }
+    ],
+    "doors": [
+     {
+      "box": [
+       141,
+       2,
+       92,
+       146,
+       28,
+       110
+      ],
+      "to": "street",
+      "label": "Zur Straße"
+     },
+     {
+      "box": [
+       4,
+       2,
+       88,
+       9,
+       28,
+       106
+      ],
+      "to": "int_redaktion_3",
+      "label": "Redaktionsraum"
+     }
+    ]
+   },
+   {
+    "slug": "int_redaktion_2",
+    "title": "Büro des Chefredakteurs",
+    "cam": [
+     71,
+     19,
+     70
+    ],
+    "look": [
+     80,
+     135
+    ],
+    "decals": [
+     {
+      "kind": "view",
+      "c": [
+       121.5,
+       26.0,
+       134.97
+      ],
+      "w": 15,
+      "h": 22,
+      "n": [
+       0,
+       -1
+      ],
+      "seed": 909
+     },
+     {
+      "kind": "view",
+      "c": [
+       71.0,
+       23.0,
+       5.03
+      ],
+      "w": 24,
+      "h": 20,
+      "n": [
+       0,
+       1
+      ],
+      "seed": 398
+     }
+    ],
+    "doors": [
+     {
+      "box": [
+       4,
+       2,
+       99,
+       9,
+       28,
+       117
+      ],
+      "to": "int_redaktion_3",
+      "label": "Zurück in den Redaktionsraum"
+     }
+    ]
+   },
+   {
+    "slug": "int_redaktion_3",
     "title": "Redaktionsraum",
     "cam": [
      48,
@@ -26,8 +159,8 @@
        24,
        76
       ],
-      "to": "street",
-      "label": "Zur Straße"
+      "to": "int_redaktion_1",
+      "label": "Zurück in den Eingang"
      },
      {
       "box": [
@@ -40,34 +173,6 @@
       ],
       "to": "int_redaktion_2",
       "label": "Büro des Chefredakteurs"
-     }
-    ]
-   },
-   {
-    "slug": "int_redaktion_2",
-    "title": "Büro des Chefredakteurs",
-    "cam": [
-     44,
-     19,
-     33
-    ],
-    "look": [
-     63.283628290596184,
-     55.981333293569335
-    ],
-    "decals": [],
-    "doors": [
-     {
-      "box": [
-       0,
-       2,
-       24,
-       5,
-       24,
-       40
-      ],
-      "to": "int_redaktion_1",
-      "label": "Zurück in den Redaktionsraum"
      }
     ]
    }
