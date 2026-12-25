@@ -23,7 +23,7 @@ button.on{background:var(--acc);color:#2a1424}button:focus-visible{outline:2px s
 #views{display:flex;flex-direction:column;gap:2px}#views button{width:100%;min-height:34px;padding:4px 12px}
 #time{top:12px;right:12px;padding:4px;display:flex;gap:2px}
 #hint{bottom:12px;right:12px;padding:7px 12px;font-size:14px;color:var(--soft)}
-#opts{bottom:58px;right:12px;padding:4px 12px 4px 4px;font-size:14px;display:flex;gap:6px;align-items:center}#opts select{font:inherit;color:var(--ink);background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:6px;min-height:36px}#opts select option{color:#2a1424}#opts>label[for]{padding-left:8px}#opts button{font-size:22px;min-width:40px;text-align:center;padding:0 10px}#opts label{display:flex;gap:6px;align-items:center;cursor:pointer}#opts input{width:18px;height:18px;accent-color:var(--acc)}
+body:not(.hilfe) #opts,body:not(.hilfe) #hint:not(.free){display:none}#opts{bottom:80px;right:12px;padding:4px 12px 4px 4px;font-size:14px;display:flex;gap:6px;align-items:center}#opts select{font:inherit;color:var(--ink);background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:6px;min-height:36px}#opts select option{color:#2a1424}#opts>label[for]{padding-left:8px}#opts button{font-size:22px;min-width:40px;text-align:center;padding:0 10px}#opts label{display:flex;gap:6px;align-items:center;cursor:pointer}#opts input{width:18px;height:18px;accent-color:var(--acc)}
 #load{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(#5a64a8,#ffb070);transition:opacity .6s}
 #load h2{margin:0;font-size:40px;font-weight:600;text-shadow:0 3px 0 rgba(0,0,0,.2)}#load p{margin:0;color:#fff;font-size:18px}
 #bar{width:min(420px,80vw);height:16px;border-radius:8px;background:rgba(0,0,0,.25);overflow:hidden}#bar i{display:block;height:100%;width:0;background:#fff3e4;border-radius:8px;transition:width .2s}
@@ -76,8 +76,8 @@ canvas.door{cursor:pointer}#fade{position:fixed;inset:0;background:#1b1316;opaci
 </head>
 <body>
 <div id="load"><h2>Würfelstadt</h2><p id="lt">Das Tal wird gebaut …</p><div id="bar"><i></i></div></div>
-<div class="card" id="mini"><canvas id="mm" width="200" height="200" aria-label="Kleine Karte"></canvas><div id="mmh">Würfelstadt · <b>M</b>: Karte</div></div>
-<div id="big" hidden><div class="card" id="bigc"><h2>Würfelstadt</h2><canvas id="bm" aria-label="Stadtplan"></canvas><p>Du bist der rote Pfeil, der goldene Stern ist dein Ziel · Klick auf ein Haus: hinfahren · <b>M</b> oder <b>Esc</b>: schließen</p></div></div>
+<div class="card" id="mini"><canvas id="mm" width="200" height="200" aria-label="Kleine Karte"></canvas><div id="mmh"><b>K</b> Karte · <b>N</b> Notizbuch · <b>H</b> Hilfe</div></div>
+<div id="big" hidden><div class="card" id="bigc"><h2>Würfelstadt</h2><canvas id="bm" aria-label="Stadtplan"></canvas><p>Du bist der rote Pfeil, der goldene Stern ist dein Ziel · Klick auf ein Haus: hinfahren · <b>K</b> oder <b>Esc</b>: schließen</p></div></div>
 <nav class="card" id="time" aria-label="Tageszeit"><button data-t="tag">Tag</button><button data-t="abend" class="on">Abend</button><button data-t="nacht">Nacht</button></nav>
 <div class="card" id="opts"><label for="q">Grafik</label><select id="q" aria-label="Grafikqualität"><option value="niedrig">schnell</option><option value="mittel">mittel</option><option value="hoch">schön</option></select><label for="fps">Bilder/s</label><select id="fps" aria-label="Bilder pro Sekunde"><option value="30">30 (kühl)</option><option value="60">60 (flüssig)</option></select><label for="px">Pixel</label><select id="px" aria-label="Pixelgröße"><option value="1">aus</option><option value="1.5">leicht</option><option value="2">fein</option><option value="3">mittel</option><option value="4">grob</option></select><label><input type="checkbox" id="kon"> Kontur</label><button id="zin" aria-label="Näher">＋</button><button id="zout" aria-label="Weiter weg">－</button><label><input type="checkbox" id="anim" checked> Bewegung</label><button id="nb" class="snd">Notizbuch</button><label class="snd"><input type="checkbox" id="wo" checked> Wörter</label><label class="snd"><input type="checkbox" id="to" checked> Ton</label><input class="snd" type="range" id="vo" min="0" max="1" step="0.05" aria-label="Lautstärke"></div>
 <div class="card" id="hint"></div>
@@ -239,7 +239,7 @@ const HOMES={pension:{name:'Dein Zimmer',x:505.4,z:1283},haus:{name:'Dein Zuhaus
 function setHome(k){if(!HOMES[k])return;ZUHAUSE=HOMES[k];try{localStorage.setItem('wsHome',k)}catch(e){}}
 async function lodGroup(levels,items){const L=[];let ref=null,src=null;
   for(const lv of levels){const d=await load(lv.slug);const G=mesh(d,null,null,true);if(!ref){ref={X:G.X*lv.f,Y:G.Y*lv.f,Z:G.Z*lv.f,lamps:G.lamps};src=d}L.push({f:lv.f,G});await tick()}
-  if(!/^haus_|^bruecke/.test(levels[0].slug)&&!/^(laterne|doppellaterne|apfelbaum|linde|eiche|birke|kirschbaum|ahorn|parkbank|blumenkuebel|wegweiser|briefkasten|baer|trinkbrunnen|wandbrunnen|litfass|uhrmacher|marktbrunnen)$/.test(levels[0].slug))for(const it of items)PUBLIC.push({name:src.D.name||levels[0].slug,x:it.x/S,z:it.z/S});
+  if(!/^haus_|^bruecke/.test(levels[0].slug)&&!/^(laterne|doppellaterne|apfelbaum|linde|eiche|birke|kirschbaum|ahorn|parkbank|blumenkuebel|wegweiser\w*|briefkasten|baer|trinkbrunnen|wandbrunnen|litfass|uhrmacher|marktbrunnen)$/.test(levels[0].slug))for(const it of items)PUBLIC.push({name:src.D.name||levels[0].slug,x:it.x/S,z:it.z/S});
   const prop=!!C&&C.props.some(p=>p[0]===levels[0].slug);for(const it of items){addCollider(src,it);Object.assign(colliders[colliders.length-1],{n:levels[0].slug,prop});const o=new THREE.LOD();o.position.set(it.x,it.y,it.z);o.rotation.y=it.rot;o.scale.setScalar(it.s);
     for(const lv of L){const g=new THREE.Group(),dx=(lv.G.X*lv.f-ref.X)/2,dz=(lv.G.Z*lv.f-ref.Z)/2;g.position.set(-dx*S,0,dz*S);g.scale.setScalar(lv.f);
       const n=new THREE.Mesh(lv.G.n,matN);n.receiveShadow=true;staticCasters.push(n);g.add(n);if(lv.G.e.attributes.position.count)g.add(new THREE.Mesh(lv.G.e,matE));o.addLevel(g,0)}
@@ -343,7 +343,7 @@ const keys=new Set(),STEP=2.2,JUMPH=4.8,GRAV=170,BODY=14,RING=[[1.6,0],[-1.6,0],
 const P={x:0,y:0,z:0,ry:0,vy:0,air:false,yaw:0,ph:0,moving:false};let me=null,walk=false,WALK=null,HOME=null;
 const CAM={th:0,ph:1.15,d:7.6};
 // two ways to see the town: 1 = through your own eyes, 3 = from behind (the wheel zooms in the first, moves the camera in the second)
-const HINT='WASD: gehen · Shift: rennen · Leertaste: springen · E: Tür, sprechen · Klick: deutsches Wort · 1/3: Perspektive · M: Karte · N: Notizbuch · Q: Maus frei · R: zur Redaktion',HINTI='WASD: gehen · Maus: umschauen · Klick: deutsches Wort · goldener Rand: ansehen · N: Notizbuch · E: Tür, sprechen · Mausrad: zoomen · Q: Maus frei';
+const HINT='WASD: gehen · Shift: rennen · Leertaste: springen · E: Tür, sprechen · Klick: deutsches Wort · 1/3: Perspektive · K: Karte · N: Notizbuch · Q: Maus frei · R: zur Redaktion · H: ausblenden',HINTI='WASD: gehen · Maus: umschauen · Klick: deutsches Wort · goldener Rand: ansehen · N: Notizbuch · E: Tür, sprechen · Mausrad: zoomen · Q: Maus frei · H: ausblenden';
 let VIEW=3;try{if(localStorage.getItem('wsView')==='1')VIEW=1}catch(e){}
 const FOV3=camera.fov,FOV1=72;
 function lens(f){camera.fov=f;camera.updateProjectionMatrix()}
@@ -400,7 +400,10 @@ addEventListener('keydown',e=>{if(e.target.tagName==='SELECT'||e.metaKey||e.ctrl
   if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(k)){if(!walk&&k!=='shift'&&me&&!loading)setWalk(true);keys.add(k);if(k.startsWith('arrow'))e.preventDefault()}
   if(k===' '&&me&&!loading){e.preventDefault();if(!walk)setWalk(true);jump()}if(k==='r'&&walk)home();if((k==='1'||k==='3')&&!loading)setView(+k)});
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
-let lookOn=true;function showLook(){const h=document.getElementById('hint');h.textContent=lookOn?(IN?HINTI:HINT):'Maus frei – Q oder Klick ins Spiel: wieder umschauen';h.classList.toggle('free',!lookOn)}
+let lookOn=true;// H: the keys and the settings, hidden otherwise; the mouse is free as long as they are open
+let help=false;function toggleHelp(on){help=on;lookOn=!on;if(on)freeMouse();showLook();if(!on)catchMouse()}
+addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='h'||e.metaKey||e.ctrlKey||loading||docOpen||/^(TEXTAREA|SELECT)$/.test(e.target.tagName))return;toggleHelp(!help)});
+function showLook(){if(lookOn)help=false;document.body.classList.toggle('hilfe',help);const h=document.getElementById('hint');h.textContent=lookOn||help?(IN?HINTI:HINT):'Maus frei – Q oder Klick ins Spiel: wieder umschauen';h.classList.toggle('free',!lookOn&&!help)}
 {const cv=renderer.domElement;
   // Q: the mouse is free (no looking around, cursor back); Q again or a click in the game: look around again
   addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='q'||e.metaKey||e.ctrlKey||loading)return;lookOn=!lookOn;if(!lookOn&&document.pointerLockElement)document.exitPointerLock();showLook()});
@@ -408,7 +411,7 @@ let lookOn=true;function showLook(){const h=document.getElementById('hint');h.te
   cv.addEventListener('click',e=>{if(loading||busy)return;if(!locked())mxy=[e.clientX,e.clientY];const used=click();if(docOpen)return;if(!lookOn){if(used)return;lookOn=true;showLook()}if(walk&&document.pointerLockElement!==cv){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}});
   cv.addEventListener('wheel',e=>{if(!walk||IN)return;e.preventDefault();if(VIEW===1){lens(THREE.MathUtils.clamp(camera.fov*Math.exp(e.deltaY*(e.ctrlKey?.01:.0012)),20,90));return}CAM.d=THREE.MathUtils.clamp(CAM.d*Math.exp(e.deltaY*(e.ctrlKey?.01:.0015)),1.5,30)},{passive:false})}addEventListener('blur',()=>keys.clear());
 
-// ------------------------------------------------------------------ map: small in the corner, big on M
+// ------------------------------------------------------------------ map: small in the corner, big on K
 let MAP=null;const mm=document.getElementById('mm'),mx=mm.getContext('2d'),big=document.getElementById('big'),bm=document.getElementById('bm');
 function makeMap(){const{nx,nz,cell,x0,z0,h,m}=NEAR,c=document.createElement('canvas');c.width=nx;c.height=nz;const g=c.getContext('2d'),img=g.createImageData(nx,nz);
   for(let k=0;k<nz;k++)for(let i=0;i<nx;i++){const n=k*nx+i,o=n*4,y=h[n];let col=PAL[m[n]]||PAL[0];if(m[n]===7&&y<=-6)col=[95,147,173];
@@ -436,7 +439,7 @@ function paintMap(bm,s,me){const W=Math.round(MAP.nx*s),H=Math.round(MAP.nz*s);b
   {const x=(ZUHAUSE.x-MAP.x0)/MAP.cell*s,y=(ZUHAUSE.z-MAP.z0)/MAP.cell*s;homeMark(g,x,y,8);g.lineWidth=4;g.strokeStyle='rgba(40,20,20,.9)';g.fillStyle='#fff3e0';g.strokeText(ZUHAUSE.name,x,y+22);g.fillText(ZUHAUSE.name,x,y+22)}
   arrow(g,(P.x-MAP.x0)/MAP.cell*s,(P.z-MAP.z0)/MAP.cell*s,P.yaw,11)}
 function toggleMap(on){big.hidden=!on;if(on){drawBig();freeMouse()}else if(!docOpen&&walk)catchMouse()}
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='m'&&!e.metaKey&&!e.ctrlKey&&!loading)toggleMap(big.hidden);else if(k==='escape'&&!big.hidden)toggleMap(false)});
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='k'&&!e.metaKey&&!e.ctrlKey&&!loading)toggleMap(big.hidden);else if(k==='escape'&&!big.hidden)toggleMap(false)});
 big.addEventListener('click',()=>toggleMap(false));
 
 // ------------------------------------------------------------------ views and controls
